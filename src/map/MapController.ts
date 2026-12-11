@@ -254,9 +254,9 @@ export class MapController {
     // light ones) so they stay visible on top of grey roads.
     // Per theme: a grey band with a dark outline (light maps: grey with a dark outline too),
     // deliberately darker than the light Noir roads so alternatives stand out from them.
-    // LIGNOIR (GTA 6-style GPS): selected route is deep ocean-teal with a
-    // white edge on the white/grey roads, alternatives are mid-grey.
-    // Other themes keep the yellow selected route.
+    // LIGNOIR (GTA-style GPS): the destination route is a PINK line with a
+    // white edge — the route you follow to the destination you set —
+    // alternatives are mid-grey. Other themes keep the yellow route.
     const alt = this.theme === 'lignoir'
       ? { fill: '#8b979c', outline: '#ffffff' }
       : this.theme === 'normal'
@@ -266,7 +266,7 @@ export class MapController {
     addLayer({ id: 'route-alt-line', type: 'line', source: 'route-alt', layout: ROUND, paint: { 'line-color': alt.fill, 'line-width': ALT_WIDTH, 'line-opacity': 1 } });
     addSource('route-sel');
     const sel = this.theme === 'lignoir'
-      ? { fill: '#0b6e99', outline: '#ffffff', outlineOpacity: 0.95 }
+      ? { fill: '#ff2e88', outline: '#ffffff', outlineOpacity: 0.95 }
       : { fill: '#ffd400', outline: '#000000', outlineOpacity: 0.6 };
     addLayer({ id: 'route-sel-casing', type: 'line', source: 'route-sel', layout: ROUND, paint: { 'line-color': sel.outline, 'line-width': SELECTED_CASING, 'line-opacity': sel.outlineOpacity } });
     addLayer({ id: 'route-sel-line', type: 'line', source: 'route-sel', layout: ROUND, paint: { 'line-color': sel.fill, 'line-width': SELECTED_WIDTH } });

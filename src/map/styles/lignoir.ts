@@ -8,13 +8,17 @@
  *  - roads: white minor/major streets, pale-yellow highways, thin
  *    blue-grey casing; country borders are white lines
  *  - buildings: blue-grey flat footprints, extruded in blue-grey 3D from
- *    zoom 13.5 with OSM heights exaggerated x1.35
+ *    zoom 13.3 with OSM heights exaggerated x1.5
  *  - labels: dark ink with a fat white halo, like the reference map labels
- *  - background/sky: LAND colours, never ocean teal. OpenMapTiles has no
- *    land-polygon layer, so unmapped land (most of the globe at world zoom)
- *    falls back to the style background — that must be sage grey-green
- *    land, while the water layer paints only the actual oceans teal.
- *    The sky is a pale, desaturated teal-grey for the same reason.
+ *  - background/land bases: GREY, never ocean teal and never blanket
+ *    green. OpenMapTiles has no land-polygon layer, so unmapped land —
+ *    including most city/village/town ground, which often has no
+ *    landuse=residential polygon — falls back to the style background.
+ *    That fallback (and the landcover base) is light grey like Key Lento,
+ *    so towns of every size sit on grey. Green is painted ONLY where OSM
+ *    actually maps forest/wood, grass, parks, wetlands or scrub; desert
+ *    classes (beach/sand/farmland) are yellow, and the water layer alone
+ *    paints the oceans teal. The sky is a pale, desaturated teal-grey.
  *
  * No pink or cream palette is used. No game artwork, tiles or fonts are
  * copied — only the colour design applied to OSM vector data.
@@ -29,9 +33,11 @@ import { buildStyle, type Palette } from './builder';
 export const LIGNOIR_PALETTE: Palette = {
   id: 'lignoir',
   name: 'LIGNOIR',
-  // Land fallback (unmapped land at world zoom) — sage grey-green, NOT blue.
-  background: '#a8bda6',
-  landcover: '#8fbc94',
+  // Land fallback (unmapped land incl. most towns) — grey, NOT blue/green.
+  background: '#c9ced0',
+  // Unclassified landcover is grey too; only mapped vegetation classes
+  // below (wood/forest/grass/meadow/scrub/wetland, parks) turn green.
+  landcover: '#c4cbcc',
   // City landuse base is grey, so every mapped urban polygon reads grey.
   landuse: '#c9ced0',
   park: '#6fa863',
@@ -59,8 +65,8 @@ export const LIGNOIR_PALETTE: Palette = {
   routeLabel: '#17303c',
   waterLabel: '#065a73',
   poi: '#3f6b76',
-  building3dMinZoom: 13.5,
-  buildingHeightScale: 1.35,
+  building3dMinZoom: 13.3,
+  buildingHeightScale: 1.5,
   areaClassColors: {
     // Natural land: green areas green, desert/beach/farmland yellow.
     landcover: {

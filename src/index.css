@@ -675,9 +675,9 @@ select option {
   transform: rotate(45deg);
 }
 
-/* LIGNOIR (GTA 6-style): teal place pin, white A start, dark-ink B destination */
+/* LIGNOIR (GTA-style): pink place/destination pins matching the pink route */
 :root[data-theme="lignoir"] .pin-place {
-  background: #1283a8;
+  background: #ff2e88;
 }
 
 :root[data-theme="lignoir"] .pin-place::after {
@@ -685,7 +685,7 @@ select option {
 }
 
 :root[data-theme="lignoir"] .pin-end {
-  background: #17303c;
+  background: #ff2e88;
 }
 
 :root[data-theme="lignoir"] .pin-end > span {
