@@ -1,5 +1,5 @@
 /**
- * JSON style builder shared by the Noir, Light, Dark and Light Nor Noir themes.
+ * JSON style builder shared by the Noir, Light, Dark and LIGNOIR themes.
  *
  * All themes use the same layer recipe (OpenMapTiles schema, served by
  * OpenFreeMap or MapTiler) and differ only in their Palette. The result of
@@ -167,7 +167,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
 
   /* ---------- ground ----------
      A base fill per layer, then (when the palette defines areaClassColors,
-     e.g. Light Nor Noir) one fill per OpenMapTiles `class` on top — forests,
+     e.g. LIGNOIR) one fill per OpenMapTiles `class` on top — forests,
      beaches, farmland, wetlands, residential/commercial blocks, ocean vs
      lakes — so each area gets its own GTA-style colour instead of one flat
      tint. Themes without areaClassColors keep the single base fills. */
@@ -388,7 +388,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
 
   /* ---------- labels (drawn last, always on top) ----------
      LBL wraps labelLayer so a palette can thicken every label halo
-     (labelHaloScale) — Light Nor Noir uses a fat warm halo, GTA-map style. */
+     (labelHaloScale) — LIGNOIR uses a fat warm halo, GTA-map style. */
   const LBL = (o: LabelOpts): Json =>
     labelLayer(lang, { ...o, haloWidth: (o.haloWidth ?? 1.3) * (p.labelHaloScale ?? 1) });
 

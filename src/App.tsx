@@ -66,8 +66,9 @@ interface HandlerSet {
 const urlParam = (name: string): string | null => new URLSearchParams(window.location.search).get(name);
 
 const normalizeTheme = (value: string): ThemeId => {
-  // 'lightednor', 'lightnull' etc. are accepted legacy aliases for Light Nor Noir.
+  // All previous names ('lightednor', 'lightnull', ...) are legacy aliases for LIGNOIR.
   if (
+    value === 'lignoir' ||
     value === 'lightednor' ||
     value === 'lighted-nor' ||
     value === 'lightnull' ||
@@ -76,7 +77,7 @@ const normalizeTheme = (value: string): ThemeId => {
     value === 'light-nor-noir' ||
     value === 'lightnor-noir'
   ) {
-    return 'lightednor';
+    return 'lignoir';
   }
   return value === 'normal' || value === 'dark' || value === 'noir' ? value : 'noir';
 };
@@ -368,20 +369,20 @@ export default function App() {
     mapRef.current?.setTilt(next);
   };
 
-  /** Light Nor Noir button: switch to the GTA-style map, or back to Noir when already on it. */
-  const toggleLightedNor = () => {
-    if (theme === 'lightednor') {
+  /** LIGNOIR button: switch to the GTA-style map, or back to Noir when already on it. */
+  const toggleLignoir = () => {
+    if (theme === 'lignoir') {
       setTheme('noir');
-      showToast('Light Nor Noir off — back to Noir.');
+      showToast('LIGNOIR off — back to Noir.');
     } else {
-      setTheme('lightednor');
+      setTheme('lignoir');
       // Show the 3D buildings right away when already zoomed to street level.
       if ((mapRef.current?.getZoom() ?? 0) >= 13) {
         setTilted(true);
         mapRef.current?.setTilt(true);
       }
       showToast(
-        'Light Nor Noir on. Tap a place, then Directions to route there. Zoom in + 3D button for extruded buildings.',
+        'LIGNOIR on. Tap a place, then Directions to route there. Zoom in + 3D button for extruded buildings.',
         'success',
       );
     }
@@ -590,12 +591,12 @@ export default function App() {
         hasFix={geo.fix !== null}
         measuring={measuring}
         tilted={tilted}
-        lightedNor={theme === 'lightednor'}
+        lignoir={theme === 'lignoir'}
         sheetOpen={panel !== null}
         onLocate={locateMe}
         onToggleMeasure={toggleMeasure}
         onToggleTilt={toggleTilt}
-        onToggleLightedNor={toggleLightedNor}
+        onToggleLignoir={toggleLignoir}
         onZoomIn={() => mapRef.current?.zoomBy(1)}
         onZoomOut={() => mapRef.current?.zoomBy(-1)}
       />

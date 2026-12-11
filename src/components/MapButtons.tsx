@@ -1,6 +1,6 @@
 /**
  * Floating map controls on the right edge: my location, distance tool,
- * 3D buildings, Light Nor Noir (GTA-style map) and zoom. Touch targets are
+ * 3D buildings, LIGNOIR (GTA-style map) and zoom. Touch targets are
  * 48 px. On phones the stack rises above the bottom sheet while a panel
  * is open (CSS class .is-raised).
  */
@@ -12,12 +12,12 @@ interface MapButtonsProps {
   hasFix: boolean;
   measuring: boolean;
   tilted: boolean;
-  lightedNor: boolean;
+  lignoir: boolean;
   sheetOpen: boolean;
   onLocate: () => void;
   onToggleMeasure: () => void;
   onToggleTilt: () => void;
-  onToggleLightedNor: () => void;
+  onToggleLignoir: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
 }
@@ -62,11 +62,11 @@ export function MapButtons(p: MapButtonsProps) {
 
       <button
         type="button"
-        onClick={p.onToggleLightedNor}
-        aria-pressed={p.lightedNor}
-        aria-label="Light Nor Noir — GTA-style map"
-        title="Light Nor Noir (GTA-style map)"
-        className={`fab fab-lightednor ui-btn ${p.lightedNor ? 'is-on' : ''}`}
+        onClick={p.onToggleLignoir}
+        aria-pressed={p.lignoir}
+        aria-label="LIGNOIR — GTA-style map"
+        title="LIGNOIR (GTA-style map)"
+        className={`fab fab-lignoir ui-btn ${p.lignoir ? 'is-on' : ''}`}
       >
         <Sparkles className="h-5 w-5" />
       </button>
