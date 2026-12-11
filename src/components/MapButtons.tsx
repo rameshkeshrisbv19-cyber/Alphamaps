@@ -1,6 +1,6 @@
 /**
  * Floating map controls on the right edge: my location, distance tool,
- * 3D buildings, Lighted Nor (GTA-style map) and zoom. Touch targets are
+ * 3D buildings, Light Nor Noir (GTA-style map) and zoom. Touch targets are
  * 48 px. On phones the stack rises above the bottom sheet while a panel
  * is open (CSS class .is-raised).
  */
@@ -64,8 +64,8 @@ export function MapButtons(p: MapButtonsProps) {
         type="button"
         onClick={p.onToggleLightedNor}
         aria-pressed={p.lightedNor}
-        aria-label="Lighted Nor — GTA-style map"
-        title="Lighted Nor (GTA-style map)"
+        aria-label="Light Nor Noir — GTA-style map"
+        title="Light Nor Noir (GTA-style map)"
         className={`fab fab-lightednor ui-btn ${p.lightedNor ? 'is-on' : ''}`}
       >
         <Sparkles className="h-5 w-5" />

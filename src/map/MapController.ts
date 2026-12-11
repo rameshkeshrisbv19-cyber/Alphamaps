@@ -254,7 +254,7 @@ export class MapController {
     // light ones) so they stay visible on top of grey roads.
     // Per theme: a grey band with a dark outline (light maps: grey with a dark outline too),
     // deliberately darker than the light Noir roads so alternatives stand out from them.
-    // Lighted Nor (GTA-style GPS): selected route is a neon-pink line with a
+    // Light Nor Noir (GTA-style GPS): selected route is a neon-pink line with a
     // white edge — like the pink waypoint route in a GTA game — and the
     // alternatives are deep teal. Other themes keep the yellow selected route.
     const alt = this.theme === 'lightednor'

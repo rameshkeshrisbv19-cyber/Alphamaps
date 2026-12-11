@@ -44,7 +44,7 @@
   --ui-accent-fg: #ffffff;
 }
 
-/* Lighted Nor — GTA/Vice City chrome: warm sand surfaces, neon-pink accent */
+/* Light Nor Noir — GTA/Vice City chrome: warm sand surfaces, neon-pink accent */
 :root[data-theme="lightednor"] {
   color-scheme: light;
   --ui-surface: rgba(255, 250, 240, 0.94);
@@ -313,7 +313,7 @@ select option {
   opacity: 0.6;
 }
 
-/* Lighted Nor toggle: neon pink when the GTA-style map is active */
+/* Light Nor Noir toggle: neon pink when the GTA-style map is active */
 .fab-lightednor.is-on,
 .fab-lightednor.is-on:hover {
   background: #ff2e88;
@@ -675,7 +675,7 @@ select option {
   transform: rotate(45deg);
 }
 
-/* Lighted Nor (GTA-style): pink place pin, purple A start, checkered-flag B destination */
+/* Light Nor Noir (GTA-style): pink place pin, purple A start, checkered-flag B destination */
 :root[data-theme="lightednor"] .pin-place {
   background: #ff2e88;
 }

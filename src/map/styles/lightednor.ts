@@ -1,5 +1,5 @@
 /**
- * Lighted Nor theme — an original, GTA-style (Vice City / Leonida-inspired)
+ * Light Nor Noir theme — an original, GTA-style (Vice City / Leonida-inspired)
  * saturated map palette built entirely from OpenStreetMap vector data.
  * No game artwork, tiles or fonts are used — only the colour language:
  * turquoise ocean, sun-baked sandy land, deep-green forests, golden beaches
@@ -16,15 +16,16 @@
  *  - chunkier 3D: buildings extrude from zoom 13.5 (instead of 14.5) with
  *    OSM heights exaggerated x1.7. Tilt with the 3D button to see them.
  *
- * Legacy alias: the theme was briefly called "Light Null"; the URL/storage
- * values `lightnull` / `light-null` are still accepted and map to this theme.
+ * Legacy aliases: the theme was briefly called "Lighted Nor" / "Light Null";
+ * the URL/storage values `lightednor`, `lighted-nor`, `lightnull` and
+ * `light-nor-noir` are all accepted and map to this theme.
  */
 import type { StyleSpecification } from 'maplibre-gl';
 import { buildStyle, type Palette } from './builder';
 
 export const LIGHTEDNOR_PALETTE: Palette = {
   id: 'lightednor',
-  name: 'Lighted Nor',
+  name: 'Light Nor Noir',
   background: '#ffd9a8',
   landcover: '#eecf8f',
   landuse: '#e9c47c',
@@ -118,7 +119,7 @@ export const LIGHTEDNOR_PALETTE: Palette = {
 /** Legacy alias (the theme was briefly named Light Null). */
 export const LIGHTNULL_PALETTE = LIGHTEDNOR_PALETTE;
 
-/** Full MapLibre style JSON for the Lighted Nor theme. */
+/** Full MapLibre style JSON for the Light Nor Noir theme. */
 export function lightedNorStyle(lang: string): StyleSpecification {
   return buildStyle(LIGHTEDNOR_PALETTE, lang);
 }

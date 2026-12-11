@@ -1,6 +1,6 @@
 /**
  * Settings chips: the map-theme button (cycles Noir → Light → Dark →
- * Lighted Nor), the label-language dropdown, and an "Offline" badge.
+ * Light Nor Noir), the label-language dropdown, and an "Offline" badge.
  */
 import { ChevronDown, Eclipse, Moon, Sparkles, Sun, WifiOff, type LucideIcon } from 'lucide-react';
 import { LANGUAGES } from '../lib/languages';
@@ -10,7 +10,7 @@ const THEME_META: Record<ThemeId, { label: string; Icon: LucideIcon; next: Theme
   noir: { label: 'Noir', Icon: Eclipse, next: 'normal' },
   normal: { label: 'Light', Icon: Sun, next: 'dark' },
   dark: { label: 'Dark', Icon: Moon, next: 'lightednor' },
-  lightednor: { label: 'Lighted Nor', Icon: Sparkles, next: 'noir' },
+  lightednor: { label: 'Light Nor Noir', Icon: Sparkles, next: 'noir' },
 };
 
 interface SettingsBarProps {

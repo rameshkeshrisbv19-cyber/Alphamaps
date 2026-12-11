@@ -66,8 +66,16 @@ interface HandlerSet {
 const urlParam = (name: string): string | null => new URLSearchParams(window.location.search).get(name);
 
 const normalizeTheme = (value: string): ThemeId => {
-  // 'lightnull' / 'light-null' are accepted legacy aliases for Lighted Nor.
-  if (value === 'lightednor' || value === 'lighted-nor' || value === 'lightnull' || value === 'light-null') {
+  // 'lightednor', 'lightnull' etc. are accepted legacy aliases for Light Nor Noir.
+  if (
+    value === 'lightednor' ||
+    value === 'lighted-nor' ||
+    value === 'lightnull' ||
+    value === 'light-null' ||
+    value === 'lightnor' ||
+    value === 'light-nor-noir' ||
+    value === 'lightnor-noir'
+  ) {
     return 'lightednor';
   }
   return value === 'normal' || value === 'dark' || value === 'noir' ? value : 'noir';
@@ -360,11 +368,11 @@ export default function App() {
     mapRef.current?.setTilt(next);
   };
 
-  /** Lighted Nor button: switch to the GTA-style map, or back to Noir when already on it. */
+  /** Light Nor Noir button: switch to the GTA-style map, or back to Noir when already on it. */
   const toggleLightedNor = () => {
     if (theme === 'lightednor') {
       setTheme('noir');
-      showToast('Lighted Nor off — back to Noir.');
+      showToast('Light Nor Noir off — back to Noir.');
     } else {
       setTheme('lightednor');
       // Show the 3D buildings right away when already zoomed to street level.
@@ -373,7 +381,7 @@ export default function App() {
         mapRef.current?.setTilt(true);
       }
       showToast(
-        'Lighted Nor on. Tap a place, then Directions to route there. Zoom in + 3D button for extruded buildings.',
+        'Light Nor Noir on. Tap a place, then Directions to route there. Zoom in + 3D button for extruded buildings.',
         'success',
       );
     }
