@@ -7,10 +7,14 @@
  *  - city: light grey blocks (Vice City / Key Lento town areas)
  *  - roads: white minor/major streets, pale-yellow highways, thin
  *    blue-grey casing; country borders are white lines
- *  - buildings: grey flat footprints, extruded in grey 3D from zoom 13.5
- *    with OSM heights exaggerated x1.35
+ *  - buildings: blue-grey flat footprints, extruded in blue-grey 3D from
+ *    zoom 13.5 with OSM heights exaggerated x1.35
  *  - labels: dark ink with a fat white halo, like the reference map labels
- *  - globe sky: teal, matching the surrounding ocean colour
+ *  - background/sky: LAND colours, never ocean teal. OpenMapTiles has no
+ *    land-polygon layer, so unmapped land (most of the globe at world zoom)
+ *    falls back to the style background — that must be sage grey-green
+ *    land, while the water layer paints only the actual oceans teal.
+ *    The sky is a pale, desaturated teal-grey for the same reason.
  *
  * No pink or cream palette is used. No game artwork, tiles or fonts are
  * copied — only the colour design applied to OSM vector data.
@@ -25,21 +29,23 @@ import { buildStyle, type Palette } from './builder';
 export const LIGNOIR_PALETTE: Palette = {
   id: 'lignoir',
   name: 'LIGNOIR',
-  background: '#1f9fc4',
+  // Land fallback (unmapped land at world zoom) — sage grey-green, NOT blue.
+  background: '#a8bda6',
   landcover: '#8fbc94',
-  landuse: '#bfc9bb',
+  // City landuse base is grey, so every mapped urban polygon reads grey.
+  landuse: '#c9ced0',
   park: '#6fa863',
   water: '#1f9fc4',
   waterway: '#1f9fc4',
-  building: '#aeb6ba',
-  buildingOutline: '#7f888e',
-  extrusion: '#bfc6c9',
+  building: '#9fb2bd',
+  buildingOutline: '#6e8896',
+  extrusion: '#b7c6cd',
   extrusionOpacity: 0.97,
   roadMajor: '#ffffff',
   roadMinor: '#f4f4ee',
   roadPath: '#d9dcc9',
   roadHighway: '#fdf3cf',
-  roadCasing: '#6f9aa8',
+  roadCasing: '#93a8ab',
   roadCasingDelta: 1.1,
   rail: '#8a948f',
   boundaryCountry: '#ffffff',
@@ -73,12 +79,15 @@ export const LIGNOIR_PALETTE: Palette = {
       rock: '#a8a69c',
       glacier: '#eef4f2',
     },
-    // City land: light grey, like Vice City and Key Lento in the references.
+    // City land: grey, like Vice City and Key Lento in the references.
     landuse: {
-      residential: '#c9ced0',
-      commercial: '#bcc3c6',
-      retail: '#c9ced0',
-      industrial: '#aeb6b9',
+      residential: '#c6cbcd',
+      commercial: '#b7bfc2',
+      retail: '#c6cbcd',
+      industrial: '#a9b2b5',
+      hospital: '#d3d8da',
+      school: '#c9ced0',
+      parking: '#b4bcbe',
       cemetery: '#9db38a',
       military: '#a9b39a',
       railway: '#b9c0c2',
@@ -103,13 +112,13 @@ export const LIGNOIR_PALETTE: Palette = {
     },
   },
   sky: {
-    'sky-color': '#2aa7c9',
-    'horizon-color': '#7fc9dd',
-    'fog-color': '#a8d8e6',
+    'sky-color': '#bcd8dd',
+    'horizon-color': '#e6f2f2',
+    'fog-color': '#dfeeea',
     'fog-ground-blend': 0.6,
     'horizon-fog-blend': 0.6,
     'sky-horizon-blend': 0.7,
-    'atmosphere-blend': 0.7,
+    'atmosphere-blend': 0.35,
   },
 };
 
