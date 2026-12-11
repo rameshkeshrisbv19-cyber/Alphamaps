@@ -1,7 +1,7 @@
 /**
- * JSON style builder shared by the Noir, Light and Dark themes.
+ * JSON style builder shared by the Noir, Light, Dark and Lighted Nor themes.
  *
- * All three themes use the same layer recipe (OpenMapTiles schema, served by
+ * All themes use the same layer recipe (OpenMapTiles schema, served by
  * OpenFreeMap or MapTiler) and differ only in their Palette. The result of
  * buildStyle() is a plain MapLibre style JSON object — it can be inspected,
  * exported or edited like any other style.
@@ -48,6 +48,25 @@ export interface Palette {
   waterLabel: string;
   /** Colour of small POI dots; null = no POI icons (Noir). */
   poi: string | null;
+  /** Optional per-class area colours (keyed by OpenMapTiles `class`). */
+  areaClassColors?: {
+    landcover?: Record<string, string>;
+    landuse?: Record<string, string>;
+    park?: Record<string, string>;
+    water?: Record<string, string>;
+  };
+  /** Colour for motorway/trunk centre lines; defaults to roadMajor. */
+  roadHighway?: string;
+  /** Extra width added to road casings (default 1.2). */
+  roadCasingDelta?: number;
+  /** Country/state boundary width multiplier (default 1). */
+  boundaryWidthScale?: number;
+  /** Label halo width multiplier (default 1). */
+  labelHaloScale?: number;
+  /** Zoom where 3D extrusions take over from flat buildings (default 14.5). */
+  building3dMinZoom?: number;
+  /** Multiplier on OSM render_height for extrusions (default 1). */
+  buildingHeightScale?: number;
   /** Atmosphere/sky settings used by the globe. */
   sky: Record<string, string | number>;
 }
@@ -76,6 +95,9 @@ const zl = (...stops: number[]) => ['interpolate', ['linear'], ['zoom'], ...stop
 const ze = (...stops: number[]) => ['interpolate', ['exponential', 1.4], ['zoom'], ...stops];
 /** Adds `delta` to every value of a zoom ramp (used for road casings). */
 const widen = (delta: number, stops: number[]) => stops.map((v, i) => (i % 2 === 1 ? v + delta : v));
+/** Multiplies every width value in a zoom ramp (used for boundary lining). */
+const scaleWidths = (factor: number, stops: number[]) =>
+  stops.map((v, i) => (i % 2 === 1 ? Math.round(v * factor * 100) / 100 : v));
 
 const LABEL_META = { 'alpha-map:label': true };
 
@@ -143,12 +165,38 @@ export function buildLayers(p: Palette, lang: string): Json[] {
   const src = { source: SOURCE };
   const L: Json[] = [];
 
-  /* ---------- ground ---------- */
+  /* ---------- ground ----------
+     A base fill per layer, then (when the palette defines areaClassColors,
+     e.g. Lighted Nor) one fill per OpenMapTiles `class` on top — forests,
+     beaches, farmland, wetlands, residential/commercial blocks, ocean vs
+     lakes — so each area gets its own GTA-style colour instead of one flat
+     tint. Themes without areaClassColors keep the single base fills. */
+  const classFill = (
+    sourceLayer: string,
+    baseId: string,
+    baseColor: string,
+    minzoom: number,
+    colors?: Record<string, string>,
+  ) => {
+    L.push({ id: baseId, type: 'fill', ...src, 'source-layer': sourceLayer, minzoom, paint: { 'fill-color': baseColor } });
+    for (const [cls, color] of Object.entries(colors ?? {})) {
+      L.push({
+        id: `${baseId}-${cls}`,
+        type: 'fill',
+        ...src,
+        'source-layer': sourceLayer,
+        minzoom,
+        filter: ['==', ['get', 'class'], cls],
+        paint: { 'fill-color': color },
+      });
+    }
+  };
+
   L.push({ id: 'background', type: 'background', paint: { 'background-color': p.background } });
-  L.push({ id: 'landcover', type: 'fill', ...src, 'source-layer': 'landcover', minzoom: 0, paint: { 'fill-color': p.landcover } });
-  L.push({ id: 'landuse', type: 'fill', ...src, 'source-layer': 'landuse', minzoom: 5, paint: { 'fill-color': p.landuse } });
-  L.push({ id: 'park', type: 'fill', ...src, 'source-layer': 'park', minzoom: 3, paint: { 'fill-color': p.park } });
-  L.push({ id: 'water', type: 'fill', ...src, 'source-layer': 'water', paint: { 'fill-color': p.water } });
+  classFill('landcover', 'landcover', p.landcover, 0, p.areaClassColors?.landcover);
+  classFill('landuse', 'landuse', p.landuse, 5, p.areaClassColors?.landuse);
+  classFill('park', 'park', p.park, 3, p.areaClassColors?.park);
+  classFill('water', 'water', p.water, 0, p.areaClassColors?.water);
   L.push({
     id: 'waterway',
     type: 'line',
@@ -158,14 +206,15 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     paint: { 'line-color': p.waterway, 'line-width': ze(8, 0.4, 14, 2, 18, 6) },
   });
 
-  /* ---------- flat buildings (z13–14.5) with a light grey outline ---------- */
+  /* ---------- flat buildings (z13 up to the 3D takeover zoom) ---------- */
+  const building3dMin = p.building3dMinZoom ?? 14.5;
   L.push({
     id: 'building',
     type: 'fill',
     ...src,
     'source-layer': 'building',
     minzoom: 13,
-    maxzoom: 14.5,
+    maxzoom: building3dMin,
     paint: {
       'fill-color': p.building,
       'fill-opacity': zl(13, 0.4, 13.4, 1),
@@ -178,7 +227,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     ...src,
     'source-layer': 'building',
     minzoom: 13,
-    maxzoom: 14.5,
+    maxzoom: building3dMin,
     paint: {
       'line-color': p.buildingOutline,
       'line-width': zl(13, 0.4, 17, 1.1),
@@ -218,7 +267,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
         minzoom: stops[0],
         filter,
         layout,
-        paint: { 'line-color': p.roadCasing, 'line-width': ze(...widen(1.2, stops)) },
+        paint: { 'line-color': p.roadCasing, 'line-width': ze(...widen(p.roadCasingDelta ?? 1.2, stops)) },
       });
     }
     L.push({
@@ -232,19 +281,23 @@ export function buildLayers(p: Palette, lang: string): Json[] {
       paint: { 'line-color': color, 'line-width': ze(...stops) },
     });
   };
-  road('road-major-hw', MAJOR_HW, p.roadMajor, [5, 0.8, 8, 1.4, 10, 2.4, 12, 3.6, 14, 6.5, 16, 12, 18, 24]);
+  road('road-major-hw', MAJOR_HW, p.roadHighway ?? p.roadMajor, [5, 0.8, 8, 1.4, 10, 2.4, 12, 3.6, 14, 6.5, 16, 12, 18, 24]);
   road('road-major', MAJOR, p.roadMajor, [7, 0.5, 9, 1, 11, 1.8, 13, 3.4, 15, 7, 17, 14]);
   road('road-minor', MINOR, p.roadMinor, [11, 0.4, 13, 1.2, 15, 3.2, 17, 8]);
 
-  /* ---------- 3D buildings (z14.5+) ----------
+  /* ---------- 3D buildings (extruded from OSM render_height) ----------
      Height-based shading gives taller buildings a lighter, "lit" face while
-     keeping low homes a flat grey. */
+     keeping low homes a flat grey. Themes may start the extrusions earlier
+     and exaggerate heights (buildingHeightScale) for a chunkier skyline. */
+  const heightScale = p.buildingHeightScale ?? 1;
+  const scaledHeight = ['*', ['coalesce', ['get', 'render_height'], 9], heightScale];
+  const scaledBase = ['*', ['coalesce', ['get', 'render_min_height'], 0], heightScale];
   L.push({
     id: 'building-3d',
     type: 'fill-extrusion',
     ...src,
     'source-layer': 'building',
-    minzoom: 14.5,
+    minzoom: building3dMin,
     filter: ['!=', ['get', 'hide_3d'], true],
     paint: {
       'fill-extrusion-color': [
@@ -260,9 +313,9 @@ export function buildLayers(p: Palette, lang: string): Json[] {
         100,
         p.buildingOutline,
       ],
-      'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 9],
-      'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-      'fill-extrusion-opacity': zl(14.5, 0, 15.1, p.extrusionOpacity),
+      'fill-extrusion-height': scaledHeight,
+      'fill-extrusion-base': scaledBase,
+      'fill-extrusion-opacity': zl(building3dMin, 0, building3dMin + 0.6, p.extrusionOpacity),
       'fill-extrusion-vertical-gradient': true,
     },
   });
@@ -272,6 +325,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
      they read at every zoom, including the initial globe view. State lines
      are thinner and dashed. */
   const boundaryLayout = { 'line-cap': 'round', 'line-join': 'round' };
+  const bw = (stops: number[]) => ze(...scaleWidths(p.boundaryWidthScale ?? 1, stops));
   L.push({
     id: 'boundary-state',
     type: 'line',
@@ -282,7 +336,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     layout: boundaryLayout,
     paint: {
       'line-color': p.boundaryState,
-      'line-width': ze(3, 0.7, 8, 1.3, 12, 1.9),
+      'line-width': bw([3, 0.7, 8, 1.3, 12, 1.9]),
       'line-opacity': 0.95,
       'line-dasharray': [3, 2],
     },
@@ -297,7 +351,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     layout: boundaryLayout,
     paint: {
       'line-color': p.roadCasing ?? p.labelHalo,
-      'line-width': ze(0, 1.6, 4, 2.6, 8, 3.6, 12, 4.4),
+      'line-width': bw([0, 1.6, 4, 2.6, 8, 3.6, 12, 4.4]),
       'line-opacity': 0.9,
     },
   });
@@ -311,7 +365,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     layout: boundaryLayout,
     paint: {
       'line-color': p.boundaryCountry,
-      'line-width': ze(0, 1.1, 4, 1.7, 8, 2.7, 12, 3.5),
+      'line-width': bw([0, 1.1, 4, 1.7, 8, 2.7, 12, 3.5]),
       'line-opacity': 1,
     },
   });
@@ -332,11 +386,15 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     });
   }
 
-  /* ---------- labels (drawn last, always on top) ---------- */
+  /* ---------- labels (drawn last, always on top) ----------
+     LBL wraps labelLayer so a palette can thicken every label halo
+     (labelHaloScale) — Lighted Nor uses a fat warm halo, GTA-map style. */
+  const LBL = (o: LabelOpts): Json =>
+    labelLayer(lang, { ...o, haloWidth: (o.haloWidth ?? 1.3) * (p.labelHaloScale ?? 1) });
 
   // Globe-level names: continents, countries, oceans and seas are visible from zoom 0.
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-continent',
       sourceLayer: 'place',
       filter: ['==', ['get', 'class'], 'continent'],
@@ -351,7 +409,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     }),
   );
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-ocean',
       sourceLayer: 'water_name',
       filter: inList('class', ['ocean', 'sea', 'gulf', 'bay', 'strait']),
@@ -365,7 +423,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     }),
   );
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-country',
       sourceLayer: 'place',
       filter: ['==', ['get', 'class'], 'country'],
@@ -379,7 +437,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     }),
   );
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-lake',
       sourceLayer: 'water_name',
       filter: inList('class', ['lake', 'reservoir', 'lagoon']),
@@ -393,7 +451,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
 
   // Settlements
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-state',
       sourceLayer: 'place',
       filter: inList('class', ['state', 'province']),
@@ -405,7 +463,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     }),
   );
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-city',
       sourceLayer: 'place',
       filter: ['==', ['get', 'class'], 'city'],
@@ -418,7 +476,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     }),
   );
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-town',
       sourceLayer: 'place',
       filter: ['==', ['get', 'class'], 'town'],
@@ -430,7 +488,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     }),
   );
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-village',
       sourceLayer: 'place',
       filter: inList('class', ['village', 'hamlet']),
@@ -442,7 +500,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     }),
   );
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-suburb',
       sourceLayer: 'place',
       filter: inList('class', ['suburb', 'neighbourhood', 'quarter', 'island', 'islet']),
@@ -456,7 +514,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
 
   // Natural features, rivers and roads
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-peak',
       sourceLayer: 'mountain_peak',
       minzoom: 9,
@@ -466,7 +524,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     }),
   );
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-waterway',
       sourceLayer: 'waterway',
       filter: inList('class', ['river', 'canal']),
@@ -479,7 +537,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     }),
   );
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-road-major',
       sourceLayer: 'transportation_name',
       filter: inList('class', [...MAJOR_HW, ...MAJOR]),
@@ -493,7 +551,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     }),
   );
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-road-minor',
       sourceLayer: 'transportation_name',
       filter: inList('class', [...MINOR, ...PATHS]),
@@ -545,7 +603,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     },
   });
   L.push(
-    labelLayer(lang, {
+    LBL({
       id: 'label-poi',
       sourceLayer: 'poi',
       minzoom: 16,

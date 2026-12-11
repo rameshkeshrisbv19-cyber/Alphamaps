@@ -1,9 +1,10 @@
 /**
  * Floating map controls on the right edge: my location, distance tool,
- * 3D buildings and zoom. Touch targets are 48 px. On phones the stack rises
- * above the bottom sheet while a panel is open (CSS class .is-raised).
+ * 3D buildings, Lighted Nor (GTA-style map) and zoom. Touch targets are
+ * 48 px. On phones the stack rises above the bottom sheet while a panel
+ * is open (CSS class .is-raised).
  */
-import { Box, LoaderCircle, LocateFixed, Minus, Plus, Ruler } from 'lucide-react';
+import { Box, LoaderCircle, LocateFixed, Minus, Plus, Ruler, Sparkles } from 'lucide-react';
 import type { GeoStatus } from '../types';
 
 interface MapButtonsProps {
@@ -11,10 +12,12 @@ interface MapButtonsProps {
   hasFix: boolean;
   measuring: boolean;
   tilted: boolean;
+  lightedNor: boolean;
   sheetOpen: boolean;
   onLocate: () => void;
   onToggleMeasure: () => void;
   onToggleTilt: () => void;
+  onToggleLightedNor: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
 }
@@ -55,6 +58,17 @@ export function MapButtons(p: MapButtonsProps) {
         className={`fab ${p.tilted ? 'ui-btn-active' : 'ui-btn'}`}
       >
         <Box className="h-5 w-5" />
+      </button>
+
+      <button
+        type="button"
+        onClick={p.onToggleLightedNor}
+        aria-pressed={p.lightedNor}
+        aria-label="Lighted Nor — GTA-style map"
+        title="Lighted Nor (GTA-style map)"
+        className={`fab fab-lightednor ui-btn ${p.lightedNor ? 'is-on' : ''}`}
+      >
+        <Sparkles className="h-5 w-5" />
       </button>
 
       <div className="fab-zoom ui-surface">

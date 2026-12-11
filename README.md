@@ -6,10 +6,11 @@ A responsive, installable, offline-capable map built with **React + Vite + TypeS
 
 - **Fast start.** A branded, animated boot screen using the supplied Alpha Maps artwork disappears on the first complete frame (not when every tile has finished). The map is tuned for mobile: capped device-pixel ratio, no tile cross-fade, no expired-tile refresh, parallel tile workers on multi-core devices, a bounded tile cache and a stale-while-revalidate service worker.
 - **Globe on start.** The whole Earth is shown, sized to the screen, with country, continent, ocean and sea names. Zoom in for cities, streets, points of interest and buildings.
-- **Three themes**, switched with the theme button and remembered between visits:
+- **Four themes**, switched with the theme button (or the **Lighted Nor** floating button) and remembered between visits:
   - **Noir:** black land, `#05070a` water, light-grey roads (`#b5b5b5` major, `#8a8a8a` minor), dark-grey buildings (`#2a2a2a`) with a faint light outline, silver labels, no coloured land use and no POI icons. Public route numbers are warm amber.
   - **Light:** a bright street map with cream land, blue water, white roads and dark labels.
   - **Dark:** a low-glare charcoal map.
+  - **Lighted Nor:** an original GTA-style (Vice City / Leonida-inspired) map built only from OpenStreetMap data — no game artwork or tiles. Each area type gets its own colour (deep-green forests, golden beaches and farmland, teal wetlands, beige residential and pink commercial blocks, turquoise ocean vs lighter lakes), roads are white with thick neon-pink casings and yellow highways, borders are thick purple/pink, route shields are hot pink, labels have fat warm halos, and the globe sits in a sunset sky. Buildings are **3D from zoom 13.5** with OSM heights exaggerated ×1.7 (cream low-rise fading to pink towers) — zoom into any city and tap the 3D button to tilt (the Lighted Nor button auto-tilts when you are already at street zoom). The selected GPS route is a neon-pink line with a white edge (like a GTA waypoint route), alternatives are teal, the destination pin is a chequered flag, the start pin is purple and the placed pin is pink. To use it: tap **Lighted Nor**, tap any place on the map to drop the pink pin, then tap **Directions** — the route is calculated from your current location (or a start you pick with "Pick on map") to that pin.
 - **Exact names, not approximations.**
   - Place and street labels use the OSM `name:xx` tag for the selected language and fall back to the local `name`, `name:latin` and `name:en` — so a place keeps its real local name instead of disappearing.
   - Roads are drawn from `transportation_name` with the exact OSM road name.
@@ -43,7 +44,7 @@ npm run build     # production build -> dist/index.html (one self-contained file
 npm run preview   # serves the production build with the service worker active
 ```
 
-Deep links are supported: `?lat=40.758&lng=-73.9855&z=16&theme=dark&lang=hi` opens that view directly. `theme` accepts `noir`, `normal` (Light) or `dark`.
+Deep links are supported: `?lat=40.758&lng=-73.9855&z=16&theme=dark&lang=hi` opens that view directly. `theme` accepts `noir`, `normal` (Light), `dark` or `lightednor` (Lighted Nor; `lighted-nor`, and the legacy `lightnull` / `light-null`, also work).
 
 ## Configuration
 
@@ -176,6 +177,7 @@ src/
       noir.ts               Noir palette and style (default theme)
       normal.ts             Light palette and style
       dark.ts               Dark palette and style
+      lightednor.ts         Lighted Nor (GTA-style) palette and style
       index.ts              theme registry
   lib/
     routing.ts              OSRM and ORS routes, turn texts, route notes, road distances

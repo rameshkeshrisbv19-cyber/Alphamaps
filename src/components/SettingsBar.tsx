@@ -1,15 +1,16 @@
 /**
- * Settings chips: the map-theme button (cycles Noir → Light → Dark), the
- * label-language dropdown, and an "Offline" badge when the network is down.
+ * Settings chips: the map-theme button (cycles Noir → Light → Dark →
+ * Lighted Nor), the label-language dropdown, and an "Offline" badge.
  */
-import { ChevronDown, Eclipse, Moon, Sun, WifiOff, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Eclipse, Moon, Sparkles, Sun, WifiOff, type LucideIcon } from 'lucide-react';
 import { LANGUAGES } from '../lib/languages';
 import type { ThemeId } from '../types';
 
 const THEME_META: Record<ThemeId, { label: string; Icon: LucideIcon; next: ThemeId }> = {
   noir: { label: 'Noir', Icon: Eclipse, next: 'normal' },
   normal: { label: 'Light', Icon: Sun, next: 'dark' },
-  dark: { label: 'Dark', Icon: Moon, next: 'noir' },
+  dark: { label: 'Dark', Icon: Moon, next: 'lightednor' },
+  lightednor: { label: 'Lighted Nor', Icon: Sparkles, next: 'noir' },
 };
 
 interface SettingsBarProps {

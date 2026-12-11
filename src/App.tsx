@@ -65,8 +65,13 @@ interface HandlerSet {
 
 const urlParam = (name: string): string | null => new URLSearchParams(window.location.search).get(name);
 
-const normalizeTheme = (value: string): ThemeId =>
-  value === 'normal' || value === 'dark' || value === 'noir' ? value : 'noir';
+const normalizeTheme = (value: string): ThemeId => {
+  // 'lightnull' / 'light-null' are accepted legacy aliases for Lighted Nor.
+  if (value === 'lightednor' || value === 'lighted-nor' || value === 'lightnull' || value === 'light-null') {
+    return 'lightednor';
+  }
+  return value === 'normal' || value === 'dark' || value === 'noir' ? value : 'noir';
+};
 
 const newId = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -355,6 +360,25 @@ export default function App() {
     mapRef.current?.setTilt(next);
   };
 
+  /** Lighted Nor button: switch to the GTA-style map, or back to Noir when already on it. */
+  const toggleLightedNor = () => {
+    if (theme === 'lightednor') {
+      setTheme('noir');
+      showToast('Lighted Nor off — back to Noir.');
+    } else {
+      setTheme('lightednor');
+      // Show the 3D buildings right away when already zoomed to street level.
+      if ((mapRef.current?.getZoom() ?? 0) >= 13) {
+        setTilted(true);
+        mapRef.current?.setTilt(true);
+      }
+      showToast(
+        'Lighted Nor on. Tap a place, then Directions to route there. Zoom in + 3D button for extruded buildings.',
+        'success',
+      );
+    }
+  };
+
   // Keep the latest handlers reachable from the (once-created) map controller.
   const handlers = useRef<HandlerSet>({
     onTap: () => undefined,
@@ -558,10 +582,12 @@ export default function App() {
         hasFix={geo.fix !== null}
         measuring={measuring}
         tilted={tilted}
+        lightedNor={theme === 'lightednor'}
         sheetOpen={panel !== null}
         onLocate={locateMe}
         onToggleMeasure={toggleMeasure}
         onToggleTilt={toggleTilt}
+        onToggleLightedNor={toggleLightedNor}
         onZoomIn={() => mapRef.current?.zoomBy(1)}
         onZoomOut={() => mapRef.current?.zoomBy(-1)}
       />

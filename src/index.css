@@ -44,6 +44,20 @@
   --ui-accent-fg: #ffffff;
 }
 
+/* Lighted Nor — GTA/Vice City chrome: warm sand surfaces, neon-pink accent */
+:root[data-theme="lightednor"] {
+  color-scheme: light;
+  --ui-surface: rgba(255, 250, 240, 0.94);
+  --ui-fg: #14213d;
+  --ui-muted: #5d6b7a;
+  --ui-border: #e8c9a0;
+  --ui-btn: #fff8ec;
+  --ui-btn-hover: #ffe9d6;
+  --ui-input: #ffffff;
+  --ui-accent: #ff2e88;
+  --ui-accent-fg: #ffffff;
+}
+
 /* ================================ base ================================ */
 html,
 body,
@@ -297,6 +311,17 @@ select option {
 
 .fab-blocked {
   opacity: 0.6;
+}
+
+/* Lighted Nor toggle: neon pink when the GTA-style map is active */
+.fab-lightednor.is-on,
+.fab-lightednor.is-on:hover {
+  background: #ff2e88;
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow:
+    0 0 0 2px #ffffff inset,
+    0 6px 18px rgba(255, 46, 136, 0.45);
 }
 
 .fab-zoom {
@@ -648,6 +673,33 @@ select option {
   border-radius: 50%;
   background: #000;
   transform: rotate(45deg);
+}
+
+/* Lighted Nor (GTA-style): pink place pin, purple A start, checkered-flag B destination */
+:root[data-theme="lightednor"] .pin-place {
+  background: #ff2e88;
+}
+
+:root[data-theme="lightednor"] .pin-place::after {
+  background: #ffffff;
+}
+
+:root[data-theme="lightednor"] .pin-start {
+  background: #9333ea;
+}
+
+:root[data-theme="lightednor"] .pin-start > span {
+  color: #ffffff;
+}
+
+:root[data-theme="lightednor"] .pin-end {
+  background: repeating-conic-gradient(#111111 0% 25%, #ffffff 0% 50%) 0 0 / 10px 10px;
+}
+
+:root[data-theme="lightednor"] .pin-end > span {
+  background: #ffffff;
+  border-radius: 50%;
+  padding: 2px 3px;
 }
 
 @keyframes pin-drop {
