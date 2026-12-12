@@ -35,6 +35,16 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register(`${import.meta.env.BASE_URL}sw.js`)
+      .then((registration) => {
+        // Check for a newer deployment right away (and whenever the app
+        // comes back to the foreground) instead of waiting for the
+        // browser's periodic SW update check — installed PWAs then pick
+        // up Vercel updates on their next open.
+        registration.update().catch(() => undefined);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') registration.update().catch(() => undefined);
+        });
+      })
       .catch((err) => console.warn('Service worker registration failed:', err));
   });
 }

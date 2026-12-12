@@ -12,7 +12,7 @@
  *    rate-limited and the app already caches results in memory.
  */
 
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL_CACHE = `alpha-map-shell-${VERSION}`;
 const TILE_CACHE = `alpha-map-tiles-${VERSION}`;
 const MAX_TILES = 2000;
