@@ -24,10 +24,11 @@ import type { DistancePoint, GeoFix, LatLng, TapFeature, ThemeId } from '../type
 setWorkerUrl(URL.createObjectURL(new Blob([mapWorkerSource], { type: 'text/javascript' })));
 
 // Tile parsing is the main startup cost. MapLibre defaults to one worker on
-// Chrome, which serialises the first globe tiles. Use up to three workers on
-// multi-core devices (and one on low-core phones) to parse tiles in parallel.
+// Chrome, which serialises tile parsing and leaves half-loaded areas while
+// the queue drains. Use up to four workers (all but one core) on multi-core
+// devices to parse tiles in parallel; one worker on single/dual-core phones.
 const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
-setWorkerCount(Math.min(3, Math.max(1, Math.floor(cores / 2))));
+setWorkerCount(cores <= 2 ? 1 : Math.min(4, cores - 1));
 
 type MLMap = InstanceType<typeof MapLibreMap>;
 type MLMarker = InstanceType<typeof Marker>;
@@ -143,7 +144,10 @@ export class MapController {
       maxZoom: 19,
       maxPitch: 70,
       attributionControl: false, // credits are rendered by <Attribution /> instead
-      fadeDuration: 0, // no tile cross-fade: first paint is immediate
+      // Short tile fade: new tiles fade in over the placeholder instead of
+      // popping in as holes (was 0, which made partially-loaded areas — e.g.
+      // right after flying to a searched city — look broken).
+      fadeDuration: 180,
       dragRotate: true,
       pitchWithRotate: true,
       // --- startup & memory tuning -------------------------------------------
@@ -151,13 +155,19 @@ export class MapController {
       // 2.25× pixel saving) and ask for the fast GPU.
       pixelRatio: Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2),
       canvasContextAttributes: { antialias: false, powerPreference: 'high-performance' },
-      // Do not block tiles from refreshing when they expire; correctness wins
-      // over a marginally cheaper session.
-      refreshExpiredTiles: true,
+      // Tiles carry ~1 day expiry (Cache-Control max-age=86400). Refreshing
+      // them mid-session blanked areas while re-fetching; keep showing the
+      // cached copy (the service worker also serves tiles cache-first).
+      refreshExpiredTiles: false,
       // Render the world normally at low zoom so the whole globe is present.
       renderWorldCopies: true,
-      // Keep enough tiles for a full city/globe view without evicting visible ones.
-      maxTileCacheSize: 200,
+      // Keep parsed tiles for nearby zooms instead of evicting them during
+      // fly-to animations (200 was below MapLibre's own working set, which
+      // caused thrash: tiles evicted mid-flight had to be re-fetched, so
+      // searched cities showed only partially loaded). 512 tiles across
+      // 7 zoom levels is the smooth/fast trade-off for phones.
+      maxTileCacheSize: 512,
+      maxTileCacheZoomLevels: 7,
       // The style is built locally; skip the expensive style validation pass.
       validateStyle: false,
     });
@@ -413,7 +423,9 @@ export class MapController {
     this.map.flyTo({
       center: [at.lng, at.lat],
       zoom: zoom ?? Math.max(this.map.getZoom(), 13),
-      speed: 1.3,
+      // Slightly gentler than before: tiles load along the flight path
+      // instead of arriving to a half-loaded destination.
+      speed: 1.15,
       curve: 1.42,
       essential: true,
     });

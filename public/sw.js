@@ -5,8 +5,9 @@
  *    immediately, with the cached app shell as the offline fallback.
  *  - Other same-origin files: stale-while-revalidate.
  *    The app starts instantly from cache and updates in the background.
- *  - Map vector tiles and glyphs (OpenFreeMap / MapTiler, *.pbf): cache-first,
- *    capped at MAX_TILES entries so storage stays bounded.
+ *  - Map vector tiles and glyphs (OpenFreeMap / MapTiler, *.pbf) and Esri
+ *    satellite JPEG tiles: cache-first, capped at MAX_TILES entries so
+ *    storage stays bounded (trimmed periodically, not per tile).
  *  - Other map metadata (TileJSON): network-first, cached as a fallback.
  *  - Routing and geocoding APIs are never cached here: they are live,
  *    rate-limited and the app already caches results in memory.
@@ -16,7 +17,11 @@ const VERSION = 'v5';
 const SHELL_CACHE = `alpha-map-shell-${VERSION}`;
 const TILE_CACHE = `alpha-map-tiles-${VERSION}`;
 const MAX_TILES = 2000;
-const TILE_HOSTS = ['tiles.openfreemap.org', 'api.maptiler.com'];
+const TILE_HOSTS = ['tiles.openfreemap.org', 'api.maptiler.com', 'server.arcgisonline.com'];
+// Satellite imagery host: its JPEG tiles are cached like vector tiles.
+const SATELLITE_HOST = 'server.arcgisonline.com';
+// Count tile inserts; only trim the cache periodically (see cacheFirst).
+let tileInsertCount = 0;
 const SHELL_FILES = [
   './',
   './index.html',
@@ -49,6 +54,9 @@ self.addEventListener('activate', (event) => {
           .filter((key) => key.startsWith('alpha-map-') && key !== SHELL_CACHE && key !== TILE_CACHE)
           .map((key) => caches.delete(key)),
       );
+      // One trim pass on activation keeps the preserved tile cache bounded.
+      const tileCache = await caches.open(TILE_CACHE);
+      await trim(tileCache, MAX_TILES);
       await self.clients.claim();
     })(),
   );
@@ -71,9 +79,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3) Map data from the tile providers.
+  // 3) Map data from the tile providers (vector .pbf + satellite JPEG tiles
+  // are cache-first; TileJSON metadata is network-first with cache fallback).
   if (TILE_HOSTS.includes(url.hostname)) {
-    event.respondWith(url.pathname.endsWith('.pbf') ? cacheFirst(request) : networkFirst(request));
+    const cacheableTile = url.pathname.endsWith('.pbf') || url.hostname === SATELLITE_HOST;
+    event.respondWith(cacheableTile ? cacheFirst(request) : networkFirst(request));
   }
 });
 
@@ -115,7 +125,10 @@ async function cacheFirst(request) {
     const response = await fetchWithRetry(request, 2);
     if (response.ok) {
       cache.put(request, response.clone());
-      trim(cache, MAX_TILES);
+      // Trimming lists every cache key (O(n)); doing it per tile made tile
+      // loading itself slow (quadratic as the cache fills). Trim only every
+      // 100 inserts, plus once on activation below.
+      if (++tileInsertCount % 100 === 0) trim(cache, MAX_TILES);
     }
     return response;
   } catch {
