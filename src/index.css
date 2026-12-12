@@ -327,17 +327,6 @@ select option {
   opacity: 0.6;
 }
 
-/* LIGNOIR toggle: ocean teal when the GTA 6-style map is active */
-.fab-lignoir.is-on,
-.fab-lignoir.is-on:hover {
-  background: #1283a8;
-  color: #ffffff;
-  border-color: transparent;
-  box-shadow:
-    0 0 0 2px #ffffff inset,
-    0 6px 18px rgba(18, 131, 168, 0.45);
-}
-
 /* Satellite toggle: Google blue when the satellite imagery mode is active */
 .fab-satellite.is-on,
 .fab-satellite.is-on:hover {

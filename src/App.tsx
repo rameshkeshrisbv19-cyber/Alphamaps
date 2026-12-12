@@ -18,6 +18,7 @@ import { Sheet } from './components/Sheet';
 import { PlacePanel } from './components/PlacePanel';
 import { DirectionsPanel } from './components/DirectionsPanel';
 import { MiniDirections } from './components/MiniDirections';
+import { MiniDistance } from './components/MiniDistance';
 import { DistancePanel } from './components/DistancePanel';
 import { Attribution } from './components/Attribution';
 import { ToastView } from './components/Feedback';
@@ -154,6 +155,7 @@ export default function App() {
   const [road, setRoad] = useState<RoadState>(IDLE_ROAD);
   const [stepFocus, setStepFocus] = useState<LatLng | null>(null);
   const [directionsMinimized, setDirectionsMinimized] = useState(false);
+  const [distanceMinimized, setDistanceMinimized] = useState(false);
 
   /* ---------- feedback ---------- */
   const [toast, setToast] = useState<Toast | null>(null);
@@ -352,6 +354,20 @@ export default function App() {
     setPlace(null);
   };
 
+  /** "Place A to Place B" search: open Directions from A to B right away. */
+  const openRouteBetween = (from: PlaceResult, to: PlaceResult) => {
+    setPicking(false);
+    setDirectionsMinimized(false);
+    setQuery({
+      start: { lat: from.lat, lng: from.lng, label: from.name },
+      end: { lat: to.lat, lng: to.lng, name: to.name },
+      mode: 'car',
+      wantsLocation: false,
+    });
+    setPanel('directions');
+    showToast(`Route from ${from.name} to ${to.name} — tap the route line or a step to focus it.`);
+  };
+
   const handleSearchPick = (r: PlaceResult) => {
     mapRef.current?.flyTo(r, 15);
     setPlace({ lat: r.lat, lng: r.lng, name: r.name, subtitle: r.subtitle || r.kind });
@@ -362,38 +378,22 @@ export default function App() {
   const measureFrom = (at: LatLng | null) => {
     setPlace(null);
     setPanel('distance');
+    setDistanceMinimized(false);
     setPicking(false);
     if (at) addPoint(at);
   };
 
   const toggleMeasure = () => {
-    if (panel === 'distance') setPanel(null);
-    else measureFrom(null);
+    if (panel === 'distance') {
+      setPanel(null);
+      setDistanceMinimized(false);
+    } else measureFrom(null);
   };
 
   const toggleTilt = () => {
     const next = !tilted;
     setTilted(next);
     mapRef.current?.setTilt(next);
-  };
-
-  /** LIGNOIR button: switch to the GTA-style map, or back to Noir when already on it. */
-  const toggleLignoir = () => {
-    if (theme === 'lignoir') {
-      setTheme('noir');
-      showToast('LIGNOIR off — back to Noir.');
-    } else {
-      setTheme('lignoir');
-      // Show the 3D buildings right away when already zoomed to street level.
-      if ((mapRef.current?.getZoom() ?? 0) >= 13) {
-        setTilted(true);
-        mapRef.current?.setTilt(true);
-      }
-      showToast(
-        'LIGNOIR on. Tap a place, then Directions to route there. Zoom in + 3D button for extruded buildings.',
-        'success',
-      );
-    }
   };
 
   /** Satellite button: switch to real satellite imagery, or back to Noir. */
@@ -598,7 +598,7 @@ export default function App() {
       <div ref={hostRef} className="map-host" role="region" aria-label="Interactive world map" />
 
       <div className="top-search">
-        <SearchBox lang={lang} near={geo.fix} onSelect={handleSearchPick} />
+        <SearchBox lang={lang} near={geo.fix} onSelect={handleSearchPick} onRoutePick={openRouteBetween} />
       </div>
 
       <div className="top-settings">
@@ -610,13 +610,11 @@ export default function App() {
         hasFix={geo.fix !== null}
         measuring={measuring}
         tilted={tilted}
-        lignoir={theme === 'lignoir'}
         satellite={theme === 'satellite'}
         sheetOpen={panel !== null}
         onLocate={locateMe}
         onToggleMeasure={toggleMeasure}
         onToggleTilt={toggleTilt}
-        onToggleLignoir={toggleLignoir}
         onToggleSatellite={toggleSatellite}
         onZoomIn={() => mapRef.current?.zoomBy(1)}
         onZoomOut={() => mapRef.current?.zoomBy(-1)}
@@ -677,11 +675,13 @@ export default function App() {
         />
       )}
 
-      {panel === 'distance' && (
+      {panel === 'distance' && !distanceMinimized && (
         <Sheet
           title="Distance"
           subtitle={`${points.length} point${points.length === 1 ? '' : 's'}`}
           onClose={() => setPanel(null)}
+          onMinimize={() => setDistanceMinimized(true)}
+          minimizeLabel="Minimize distance tool"
         >
           <DistancePanel
             points={points}
@@ -694,6 +694,19 @@ export default function App() {
             onRemove={(id) => setPoints((prev) => prev.filter((p) => p.id !== id))}
           />
         </Sheet>
+      )}
+
+      {panel === 'distance' && distanceMinimized && (
+        <MiniDistance
+          points={points}
+          road={road}
+          units={units}
+          onExpand={() => setDistanceMinimized(false)}
+          onClose={() => {
+            setPanel(null);
+            setDistanceMinimized(false);
+          }}
+        />
       )}
 
       <Attribution />
