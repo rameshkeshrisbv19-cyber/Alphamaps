@@ -589,6 +589,26 @@ select option {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Tile-streaming pill: shown while base-map tiles are loading so a
+   partially-loaded view reads as "loading", not broken. */
+.tiles-loading {
+  position: fixed;
+  z-index: 25;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  animation: toast-in 0.25s ease both;
+}
+
 .attribution {
   position: fixed;
   z-index: 10;

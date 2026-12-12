@@ -122,7 +122,7 @@ async function cacheFirst(request) {
   const hit = await cache.match(request);
   if (hit) return hit;
   try {
-    const response = await fetchWithRetry(request, 2);
+    const response = await fetchWithRetry(request, 3);
     if (response.ok) {
       cache.put(request, response.clone());
       // Trimming lists every cache key (O(n)); doing it per tile made tile
@@ -140,7 +140,7 @@ async function cacheFirst(request) {
 async function networkFirst(request) {
   const cache = await caches.open(TILE_CACHE);
   try {
-    const response = await fetchWithRetry(request, 2);
+    const response = await fetchWithRetry(request, 3);
     if (response.ok) cache.put(request, response.clone());
     return response;
   } catch {
@@ -148,18 +148,33 @@ async function networkFirst(request) {
   }
 }
 
-/** A small retry helps tiles arrive on slow or flaky mobile connections. */
+/**
+ * Retry transient tile failures: rate-limit responses (429, with the
+ * server's Retry-After when given) and 5xx/network errors get exponential
+ * backoff. Other 4xx are real answers (e.g. empty ocean tiles can 404)
+ * and are returned immediately. Previously 429s were returned at once and
+ * the tile stayed blank for the whole session.
+ */
 async function fetchWithRetry(request, attempts) {
   let last;
   for (let i = 0; i < attempts; i++) {
     try {
       const response = await fetch(request);
-      if (response.ok || response.status < 500) return response;
+      if (response.ok) return response;
+      if (response.status !== 429 && response.status < 500) return response;
       last = response;
+      if (i < attempts - 1) {
+        const retryAfter = Number(response.headers.get('Retry-After'));
+        const wait =
+          Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.min(retryAfter * 1000, 3000)
+            : 300 * 2 ** i;
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
     } catch (err) {
       last = err;
+      if (i < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 300 * 2 ** i));
     }
-    if (i < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 250 * (i + 1)));
   }
   if (last instanceof Response) return last;
   throw last;

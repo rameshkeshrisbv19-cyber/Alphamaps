@@ -9,6 +9,7 @@
  *  - pickStart : a tap sets the directions start (after "Pick on map")
  */
 import { useEffect, useRef, useState } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import { MapController, type InitialView, type Padding, type TapEvent } from './map/MapController';
 import { THEME_OPTIONS } from './map/styles';
 import { SearchBox } from './components/SearchBox';
@@ -140,6 +141,7 @@ export default function App() {
   const mapRef = useRef<MapController | null>(null);
   const [map, setMap] = useState<MapController | null>(null);
   const [tilted, setTilted] = useState(false);
+  const [tilesLoading, setTilesLoading] = useState(false);
 
   /* ---------- location ---------- */
   const [geo, setGeo] = useState<GeoState>({ status: 'idle', fix: null });
@@ -541,6 +543,7 @@ export default function App() {
           onPointDrag: (id, at) => handlers.current.onDrag(id, at),
           onReady: dismissBoot,
           onError: (message) => showToast(message, 'error'),
+          onTilesLoading: (loading) => setTilesLoading(loading),
         },
       );
     } catch (err) {
@@ -894,6 +897,13 @@ export default function App() {
             setDistanceMinimized(false);
           }}
         />
+      )}
+
+      {tilesLoading && (
+        <div className="tiles-loading ui-surface" role="status">
+          <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+          Loading map…
+        </div>
       )}
 
       <Attribution />

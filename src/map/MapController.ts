@@ -55,6 +55,8 @@ export interface MapHandlers {
   onPointDrag?: (id: string, at: LatLng) => void;
   onReady?: () => void;
   onError?: (message: string) => void;
+  /** True while base-map tiles are streaming in (drives the loading pill). */
+  onTilesLoading?: (loading: boolean) => void;
 }
 
 export interface Padding {
@@ -129,6 +131,12 @@ export class MapController {
   };
   private readyNotified = false;
   private errorNotified = false;
+  // Tile-load recovery state: failed tiles otherwise stay blank until the
+  // user refreshes or moves the map.
+  private tileLoadDepth = 0;
+  private tileErrorsPending = false;
+  private tileReloadAttempts = 0;
+  private tileReloadTimer: number | undefined;
 
   constructor(container: HTMLElement, init: MapInit, handlers: MapHandlers) {
     this.handlers = handlers;
@@ -175,6 +183,12 @@ export class MapController {
     this.map.on('style.load', () => this.handleStyleLoad());
     this.map.on('click', (e) => this.handleClick(e));
     this.map.on('error', (e) => this.handleError(e));
+    this.map.on('dataloading', (e) => this.handleDataLoading(e));
+    this.map.on('idle', () => this.handleIdle());
+    // A fresh camera move gets a fresh recovery budget (new tiles, new errors).
+    this.map.on('movestart', () => {
+      this.tileReloadAttempts = 0;
+    });
 
     // Keep the splash until the map has finished its first full idle pass, so
     // the user never sees a half-loaded map. A long timeout is a safety net.
@@ -201,6 +215,66 @@ export class MapController {
       this.errorNotified = true;
       this.handlers.onError?.('Offline: only map areas you have already viewed are available.');
     }
+    if (this.isTileError(e)) {
+      this.tileErrorsPending = true;
+      this.scheduleTileReload();
+    }
+  }
+
+  /** Heuristic: does this map error mean a base-map tile failed to load? */
+  private isTileError(e: { error?: unknown }): boolean {
+    const evt = e as unknown as Record<string, unknown>;
+    if ('tileID' in evt || 'tileId' in evt) return true;
+    const message = ((e.error as Error | undefined)?.message ?? String(e.error ?? '')).toLowerCase();
+    return /tile|404|429|5\d\d|failed to fetch|network|timed?\s*out|load/.test(message);
+  }
+
+  /** Base-map tile streaming indicator (dataloading → idle). */
+  private handleDataLoading(e: unknown): void {
+    const sourceId = (e as { sourceId?: string } | null)?.sourceId;
+    if (sourceId !== 'openmaptiles' && sourceId !== 'satellite') return;
+    if (this.tileLoadDepth++ === 0) this.handlers.onTilesLoading?.(true);
+  }
+
+  private handleIdle(): void {
+    if (this.tileLoadDepth > 0) {
+      this.tileLoadDepth = 0;
+      this.handlers.onTilesLoading?.(false);
+    }
+    // A clean idle (all tiles loaded, no errors since) resets the budget.
+    if (!this.tileErrorsPending) this.tileReloadAttempts = 0;
+  }
+
+  /**
+   * Retry failed base-map tiles with exponential backoff by re-setting the
+   * source tiles (public MapLibre API: errored tiles reload on setTiles).
+   * Without this, transient failures (mobile network hiccup, 429 rate
+   * limit, SW 503) left permanent holes that only a page refresh fixed.
+   */
+  private scheduleTileReload(): void {
+    if (this.tileReloadTimer !== undefined || this.tileReloadAttempts >= 8) return;
+    const delay = Math.min(800 * 2 ** this.tileReloadAttempts, 8000);
+    this.tileReloadTimer = window.setTimeout(() => {
+      this.tileReloadTimer = undefined;
+      this.tileReloadAttempts++;
+      this.tileErrorsPending = false;
+      for (const id of ['openmaptiles', 'satellite'] as const) {
+        const source = this.map.getSource(id) as unknown as
+          | { tiles?: string[]; setTiles?: (tiles: string[]) => void }
+          | undefined;
+        if (source?.tiles?.length && source.setTiles) {
+          try {
+            source.setTiles([...source.tiles]);
+          } catch {
+            /* source mid-swap (theme change) — next error/idle cycle retries */
+          }
+        } else if (id === 'openmaptiles') {
+          // TileJSON not resolved yet (tiles array empty): load() fetches it.
+          (source as unknown as { load?: () => void } | undefined)?.load?.();
+        }
+      }
+      this.map.triggerRepaint();
+    }, delay);
   }
 
   /** Swaps the style (Noir / Light / Dark). Overlays are re-applied on style.load. */
@@ -420,11 +494,19 @@ export class MapController {
 
   /** Smoothly flies to a point (default zoom keeps the current zoom if it is already close). */
   flyTo(at: LatLng, zoom?: number): void {
+    const targetZoom = zoom ?? Math.max(this.map.getZoom(), 13);
+    const zoomDelta = Math.abs(targetZoom - this.map.getZoom());
+    if (zoomDelta >= 5) {
+      // Long jump (globe → searched city): a short ease requests mostly the
+      // destination tiles instead of a storm of intermediate-zoom tiles
+      // along the whole flight path, which competed with (and delayed)
+      // the tiles actually needed on arrival.
+      this.map.easeTo({ center: [at.lng, at.lat], zoom: targetZoom, duration: 900 });
+      return;
+    }
     this.map.flyTo({
       center: [at.lng, at.lat],
-      zoom: zoom ?? Math.max(this.map.getZoom(), 13),
-      // Slightly gentler than before: tiles load along the flight path
-      // instead of arriving to a half-loaded destination.
+      zoom: targetZoom,
       speed: 1.15,
       curve: 1.42,
       essential: true,
@@ -499,6 +581,7 @@ export class MapController {
   /* ============================ cleanup ============================ */
 
   destroy(): void {
+    if (this.tileReloadTimer !== undefined) window.clearTimeout(this.tileReloadTimer);
     for (const marker of this.markers.values()) marker.remove();
     this.markers.clear();
     this.map.remove();
