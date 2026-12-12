@@ -215,9 +215,10 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     });
   }
 
-  /* ---------- flat buildings (z13 up to the 3D takeover zoom) ---------- */
+  /* ---------- flat buildings (z13 up to the 3D takeover zoom) ----------
+     Drawn in every theme including Satellite (over the imagery), so
+     buildings are visible from zoom 13 before extrusions take over. */
   const building3dMin = p.building3dMinZoom ?? 14.5;
-  if (!satellite) {
   L.push({
     id: 'building',
     type: 'fill',
@@ -244,7 +245,6 @@ export function buildLayers(p: Palette, lang: string): Json[] {
       'line-opacity': zl(13, 0.5, 13.4, 0.95),
     },
   });
-  }
 
   /* ---------- rail, paths and roads (vector themes only; satellite
      imagery already shows the real roads) ---------- */
@@ -306,8 +306,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
   const heightScale = p.buildingHeightScale ?? 1;
   const scaledHeight = ['*', ['coalesce', ['get', 'render_height'], 9], heightScale];
   const scaledBase = ['*', ['coalesce', ['get', 'render_min_height'], 0], heightScale];
-  // Satellite keeps the pure photo view (no tinted extrusions over rooftops).
-  if (!satellite) {
+  // Extrusions draw in every theme, including over satellite imagery.
   L.push({
     id: 'building-3d',
     type: 'fill-extrusion',
@@ -335,7 +334,6 @@ export function buildLayers(p: Palette, lang: string): Json[] {
       'fill-extrusion-vertical-gradient': true,
     },
   });
-  }
 
   /* ---------- borders ----------
      Country outlines get a dark casing plus a clearly visible grey line so

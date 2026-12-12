@@ -506,7 +506,16 @@ export default function App() {
       showToast('Satellite off — back to Noir.');
     } else {
       setTheme('satellite');
-      showToast('Satellite on — real imagery with map names. Directions routes show in blue.', 'success');
+      // Show the 3D buildings over the imagery right away when already
+      // zoomed to street level (extrusions start at zoom 13.5).
+      if ((mapRef.current?.getZoom() ?? 0) >= 13) {
+        setTilted(true);
+        mapRef.current?.setTilt(true);
+      }
+      showToast(
+        'Satellite on — real imagery with 3D buildings. Directions routes show in blue.',
+        'success',
+      );
     }
   };
 

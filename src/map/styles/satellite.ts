@@ -1,11 +1,12 @@
 /**
  * Satellite theme — real satellite/aerial imagery (Esri World Imagery, see
  * config.ts) with OpenStreetMap labels, borders and route numbers drawn on
- * top, like Google Maps "Satellite" view. The builder skips all vector
- * ground fills, roads and buildings for this palette (the photo already
- * shows them) and draws the raster first, then boundaries and every label
- * layer. Label colours are white with a dark halo so text stays readable
- * over any terrain. Route lines in this theme are blue (MapController).
+ * top, like Google Maps "Satellite" view. The builder skips vector ground
+ * fills and roads for this palette (the photo already shows them) and
+ * draws the raster first, then flat buildings, 3D building extrusions
+ * (from zoom 13.5, OSM heights ×1.5 — tilt with the 3D button), boundaries
+ * and every label layer. Label colours are white with a dark halo so text
+ * stays readable over any terrain. Route lines here are blue (MapController).
  */
 import type { StyleSpecification } from 'maplibre-gl';
 import { buildStyle, type Palette } from './builder';
@@ -23,7 +24,9 @@ export const SATELLITE_PALETTE: Palette = {
   building: '#9fb2bd',
   buildingOutline: '#6e8896',
   extrusion: '#aebfc7',
-  extrusionOpacity: 0.92,
+  extrusionOpacity: 0.96,
+  building3dMinZoom: 13.5,
+  buildingHeightScale: 1.5,
   roadMajor: '#ffffff',
   roadMinor: '#ffffff',
   roadPath: '#cccccc',
