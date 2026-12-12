@@ -1,22 +1,30 @@
 /**
  * Place card shown when the map is tapped or a search result is chosen:
- * name, subtitle, coordinates, and the Directions / Measure actions.
+ * name, full address, coordinates, and the Directions / Measure /
+ * Destination actions. Destination starts the two-point (A → B) flow
+ * with this place as Point B.
  */
-import { LoaderCircle, Navigation, Ruler } from 'lucide-react';
+import { Flag, LoaderCircle, Navigation, Ruler } from 'lucide-react';
 import type { PlaceInfo } from '../types';
 
 interface PlacePanelProps {
   place: PlaceInfo;
   onDirections: () => void;
   onMeasure: () => void;
+  onDestination: () => void;
 }
 
-export function PlacePanel({ place, onDirections, onMeasure }: PlacePanelProps) {
+export function PlacePanel({ place, onDirections, onMeasure, onDestination }: PlacePanelProps) {
   return (
     <div className="space-y-4">
       <div className="ui-card p-4">
         <p className="text-xl font-semibold leading-snug">{place.name}</p>
-        {place.subtitle && <p className="mt-1 text-sm ui-muted">{place.subtitle}</p>}
+        {place.subtitle && !place.loading && (
+          <>
+            <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.16em] ui-muted">Full address</p>
+            <p className="mt-0.5 text-sm leading-snug">{place.subtitle}</p>
+          </>
+        )}
         {place.loading && (
           <p className="mt-2 flex items-center gap-2 text-sm ui-muted">
             <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -44,6 +52,14 @@ export function PlacePanel({ place, onDirections, onMeasure }: PlacePanelProps) 
         >
           <Ruler className="h-5 w-5" aria-hidden="true" />
           Measure
+        </button>
+        <button
+          type="button"
+          onClick={onDestination}
+          className="ui-btn col-span-2 flex h-12 items-center justify-center gap-2 rounded-2xl text-[15px] font-semibold"
+        >
+          <Flag className="h-5 w-5" aria-hidden="true" />
+          Destination — set Point A &amp; B
         </button>
       </div>
     </div>

@@ -19,6 +19,7 @@ import { PlacePanel } from './components/PlacePanel';
 import { DirectionsPanel } from './components/DirectionsPanel';
 import { MiniDirections } from './components/MiniDirections';
 import { MiniDistance } from './components/MiniDistance';
+import { DestinationPanel } from './components/DestinationPanel';
 import { DistancePanel } from './components/DistancePanel';
 import { Attribution } from './components/Attribution';
 import { ToastView } from './components/Feedback';
@@ -30,6 +31,7 @@ import { pickNamedPlace } from './lib/places';
 import { globeZoomFor } from './lib/geo';
 import { KEYS, readPref, writePref } from './lib/storage';
 import type {
+  DestinationPoint,
   DistancePoint,
   GeoFix,
   GeoState,
@@ -144,6 +146,7 @@ export default function App() {
   const watcherRef = useRef<LocationWatcher | null>(null);
   const flyOnFixRef = useRef(false); // fly to the next fix (set by "My location")
   const pointFromFixRef = useRef(false); // put the next fix into distance point A
+  const destFromFixRef = useRef(false); // put the next fix into Destination Point A
 
   /* ---------- panels & tools ---------- */
   const [panel, setPanel] = useState<PanelKind>(null);
@@ -155,6 +158,8 @@ export default function App() {
   const [road, setRoad] = useState<RoadState>(IDLE_ROAD);
   const [stepFocus, setStepFocus] = useState<LatLng | null>(null);
   const [directionsMinimized, setDirectionsMinimized] = useState(false);
+  const [destA, setDestA] = useState<DestinationPoint | null>(null);
+  const [destB, setDestB] = useState<DestinationPoint | null>(null);
   const [distanceMinimized, setDistanceMinimized] = useState(false);
 
   /* ---------- feedback ---------- */
@@ -186,6 +191,20 @@ export default function App() {
 
     if (named) {
       setPlace({ ...at, name: named.name, subtitle: named.subtitle });
+      // Enrich with the full address in the background (named taps otherwise
+      // only show the feature kind, e.g. "City", not where it actually is).
+      const controller = new AbortController();
+      placeAbort.current = controller;
+      reversePlace(at, lang, controller.signal)
+        .then((r) => {
+          if (seq !== placeSeq.current || !r) return;
+          setPlace((p) =>
+            p && p.lat === at.lat && p.lng === at.lng && (r.subtitle || r.kind)
+              ? { ...p, subtitle: r.subtitle || r.kind }
+              : p,
+          );
+        })
+        .catch(() => undefined); // keep the named label; address is best-effort
       return;
     }
 
@@ -212,7 +231,40 @@ export default function App() {
       });
   };
 
+  /** Best-effort full-address naming for a tapped Destination point. */
+  const enrichDestPoint = (which: 'a' | 'b', at: LatLng) => {
+    reversePlace(at, lang)
+      .then((r) => {
+        if (!r) return;
+        const full: DestinationPoint = { ...at, name: r.name, subtitle: r.subtitle || r.kind };
+        if (which === 'a') setDestA((p) => (p && p.lat === at.lat && p.lng === at.lng ? full : p));
+        else setDestB((p) => (p && p.lat === at.lat && p.lng === at.lng ? full : p));
+      })
+      .catch(() => undefined);
+  };
+
   const handleTap = (e: TapEvent) => {
+    if (panel === 'destination') {
+      const at = { lat: e.lat, lng: e.lng };
+      if (!destA || !destB) {
+        const named = pickNamedPlace(e.features, lang);
+        const point: DestinationPoint = named
+          ? { ...at, name: named.name, subtitle: named.subtitle }
+          : { ...at, name: 'Dropped pin', subtitle: 'Looking up the full address…' };
+        if (!destA) {
+          setDestA(point);
+          enrichDestPoint('a', at);
+          showToast(destB ? 'Point A set. Route calculated — see alternatives below.' : 'Point A set. Now tap the map for Point B.');
+        } else {
+          setDestB(point);
+          enrichDestPoint('b', at);
+          showToast('Point B set. Choose one of the routes below.');
+        }
+      } else {
+        showToast('Both points are set. Use Clear in the panel to pick new points.');
+      }
+      return;
+    }
     if (panel === 'distance') {
       addPoint(e);
       return;
@@ -248,6 +300,10 @@ export default function App() {
       pointFromFixRef.current = false;
       setPoints((prev) => withLocationAsA(prev, fix));
     }
+    if (destFromFixRef.current) {
+      destFromFixRef.current = false;
+      setDestA({ lat: fix.lat, lng: fix.lng, name: 'My location' });
+    }
     setQuery((q) =>
       q && q.wantsLocation && !q.start
         ? { ...q, wantsLocation: false, start: { lat: fix.lat, lng: fix.lng, label: 'My location' } }
@@ -258,6 +314,7 @@ export default function App() {
   const handleGeoError = (err: GeoErrorInfo) => {
     flyOnFixRef.current = false;
     pointFromFixRef.current = false;
+    destFromFixRef.current = false;
     if (err.status === 'timeout') {
       // Still searching: keep the watch alive and show the hint.
       setGeo((g) => ({ ...g, message: err.message }));
@@ -339,6 +396,50 @@ export default function App() {
     setPicking(false);
     setStepFocus(null);
     setDirectionsMinimized(false);
+  };
+
+  /* ---------- destination (two-point A -> B, anywhere) ---------- */
+
+  /** Destination button on a place card: that place becomes Point B; tap/search Point A next. */
+  const openDestination = (target: PlaceInfo) => {
+    setDestA(null);
+    setDestB({ lat: target.lat, lng: target.lng, name: target.name, subtitle: target.subtitle });
+    setQuery(null);
+    setResult(IDLE_ROUTES);
+    setStepFocus(null);
+    setPicking(false);
+    setDirectionsMinimized(false);
+    setPanel('destination');
+    showToast('Destination set. Now tap the map (or search) for Point A — the start, anywhere you like.');
+  };
+
+  const closeDestination = () => {
+    setPanel(null);
+    setDestA(null);
+    setDestB(null);
+    setQuery(null);
+    setResult(IDLE_ROUTES);
+    setPicking(false);
+    setStepFocus(null);
+    setDirectionsMinimized(false);
+  };
+
+  const setDestPointFromSearch = (which: 'a' | 'b', place: PlaceResult) => {
+    const point: DestinationPoint = { lat: place.lat, lng: place.lng, name: place.name, subtitle: place.subtitle };
+    if (which === 'a') setDestA(point);
+    else setDestB(point);
+    mapRef.current?.flyTo(place, 13);
+  };
+
+  const useLocationForDestA = () => {
+    const fix = geo.fix;
+    if (fix) {
+      setDestA({ lat: fix.lat, lng: fix.lng, name: 'My location' });
+    } else {
+      destFromFixRef.current = true;
+      startLocation();
+      showToast('Waiting for your GPS fix to set Point A…');
+    }
   };
 
   const focusStep = (step: RouteStep) => {
@@ -484,8 +585,33 @@ export default function App() {
   }, [map, geo.fix]);
 
   useEffect(() => {
-    map?.setPin(place ? { lat: place.lat, lng: place.lng } : null);
-  }, [map, place?.lat, place?.lng]);
+    // Route A/B pins take over once a route query exists; before that the
+    // single pin shows the place / latest Destination point being picked.
+    if (query?.start && query?.end) {
+      map?.setPin(null);
+      return;
+    }
+    const pin = destB ?? destA ?? place;
+    map?.setPin(pin ? { lat: pin.lat, lng: pin.lng } : null);
+  }, [map, place?.lat, place?.lng, destA, destB, query?.start, query?.end]);
+
+  /* Destination mode: once both A and B are set, drive the shared route
+     query (route fetching, alternatives and A/B pins reuse the effects). */
+  useEffect(() => {
+    if (panel !== 'destination') return;
+    if (destA && destB) {
+      setQuery((q) => ({
+        start: { lat: destA.lat, lng: destA.lng, label: destA.name },
+        end: { lat: destB.lat, lng: destB.lng, name: destB.name },
+        mode: q?.mode ?? 'car',
+        wantsLocation: false,
+      }));
+    } else {
+      setQuery((q) => (q ? null : q));
+      setResult(IDLE_ROUTES);
+      setStepFocus(null);
+    }
+  }, [panel, destA, destB]);
 
   useEffect(() => {
     map?.setStepFocus(stepFocus);
@@ -593,6 +719,53 @@ export default function App() {
 
   const measuring = panel === 'distance';
 
+  // Shared Directions UI, used by both the Directions sheet and (once both
+  // points are picked) inside the Destination panel below. Handlers differ
+  // per context so Destination A/B points and the route query stay in sync.
+  const makeRoutePanel = (handlers: {
+    onSearchStart: (place: PlaceResult) => void;
+    onUseLocation: () => void;
+    onPickStart: () => void;
+  }) =>
+    query ? (
+      <DirectionsPanel
+        query={query}
+        result={result}
+        units={units}
+        picking={picking}
+        geoStatus={geo.status}
+        geoMessage={geo.message}
+        fix={geo.fix}
+        lang={lang}
+        onMode={(mode: TravelMode) => setQuery((q) => (q ? { ...q, mode } : q))}
+        onSelect={selectRoute}
+        onStep={focusStep}
+        onUseLocation={handlers.onUseLocation}
+        onSearchStart={handlers.onSearchStart}
+        onPickStart={handlers.onPickStart}
+        onCancelPick={() => setPicking(false)}
+        onRetry={() => setQuery((q) => (q ? { ...q } : q))}
+      />
+    ) : null;
+
+  const routePanel = makeRoutePanel({
+    onSearchStart: searchStart,
+    onUseLocation: useLocationForStart,
+    onPickStart: () => {
+      setPicking(true);
+      showToast('Tap the map to choose your starting point');
+    },
+  });
+
+  const destRoutePanel = makeRoutePanel({
+    onSearchStart: (place) => setDestPointFromSearch('a', place),
+    onUseLocation: useLocationForDestA,
+    onPickStart: () => {
+      setDestA(null);
+      showToast('Tap the map to set Point A again.');
+    },
+  });
+
   return (
     <div className="app-root">
       <div ref={hostRef} className="map-host" role="region" aria-label="Interactive world map" />
@@ -628,7 +801,12 @@ export default function App() {
 
       {panel === 'place' && place && (
         <Sheet title="Place" onClose={closePlace}>
-          <PlacePanel place={place} onDirections={() => openDirections(place)} onMeasure={() => measureFrom(place)} />
+          <PlacePanel
+            place={place}
+            onDirections={() => openDirections(place)}
+            onMeasure={() => measureFrom(place)}
+            onDestination={() => openDestination(place)}
+          />
         </Sheet>
       )}
 
@@ -640,27 +818,7 @@ export default function App() {
           onMinimize={() => setDirectionsMinimized(true)}
           minimizeLabel="Minimize directions"
         >
-          <DirectionsPanel
-            query={query}
-            result={result}
-            units={units}
-            picking={picking}
-            geoStatus={geo.status}
-            geoMessage={geo.message}
-            fix={geo.fix}
-            lang={lang}
-            onMode={(mode: TravelMode) => setQuery((q) => (q ? { ...q, mode } : q))}
-            onSelect={selectRoute}
-            onStep={focusStep}
-            onUseLocation={useLocationForStart}
-            onSearchStart={searchStart}
-            onPickStart={() => {
-              setPicking(true);
-              showToast('Tap the map to choose your starting point');
-            }}
-            onCancelPick={() => setPicking(false)}
-            onRetry={() => setQuery((q) => (q ? { ...q } : q))}
-          />
+          {routePanel}
         </Sheet>
       )}
 
@@ -673,6 +831,35 @@ export default function App() {
           onExpand={() => setDirectionsMinimized(false)}
           onClose={closeDirections}
         />
+      )}
+
+      {panel === 'destination' && (
+        <Sheet
+          title="Destination"
+          subtitle={
+            destA && destB ? `${destA.name} → ${destB.name}` : destB ? `To ${destB.name}` : 'Point A → Point B'
+          }
+          onClose={closeDestination}
+        >
+          <DestinationPanel
+            a={destA}
+            b={destB}
+            lang={lang}
+            fix={geo.fix}
+            onUseLocationA={useLocationForDestA}
+            onSearchPoint={setDestPointFromSearch}
+            onSwap={() => {
+              setDestA(destB);
+              setDestB(destA);
+            }}
+            onClear={() => {
+              setDestA(null);
+              setDestB(null);
+            }}
+          >
+            {query && destRoutePanel}
+          </DestinationPanel>
+        </Sheet>
       )}
 
       {panel === 'distance' && !distanceMinimized && (

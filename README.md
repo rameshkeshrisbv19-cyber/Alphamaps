@@ -24,7 +24,8 @@ A responsive, installable, offline-capable map built with **React + Vite + TypeS
 - **Label language.** Local (native), English, Hindi, Urdu, Arabic, Bengali, Chinese, Japanese, Russian, Spanish, French, German and Portuguese. Labels use the `name:xx` field and fall back to `name`.
 - **My location.** A pulsing blue dot with an accuracy circle, a live position watch, and fly-to on press. Denied or unavailable permission shows a clear message.
 - **Distance tool.** Tap to add up to 26 lettered points (A, B, C…). Pins are draggable. The tool shows straight-line (Haversine) and road distances for each leg and in total, can use "My location → A", has a clear button, and switches between km and miles. The sheet minimises to a small floating window (like Directions) showing point count and live straight/road totals while you keep tapping points.
-- **Place card and directions.** Tap any place, or pick a search result, for its name, coordinates and a **Directions** button.
+- **Place card and directions.** Tap any place, or pick a search result, for its name, **full address** (reverse-geocoded for named features too) and coordinates, with **Directions**, **Measure** and **Destination** buttons.
+  - **Destination (two points, anywhere):** tap a place → **Destination** to make it Point B, then tap the map / search / use My location for Point A — or start empty and tap Point A then Point B. Points can be swapped or cleared; once both are set, route alternatives between them appear (tap a route card or the route on the map to follow it). This works independently of your GPS position (e.g. Delhi → Mumbai while you are in Saharsa district).
   - Routes start from your location or from a point you pick on the map.
   - Travel modes: car, bike, walk.
   - Alternatives are drawn in grey and the selected route in yellow. Tap an alternative (on the map or in the list) to select it.

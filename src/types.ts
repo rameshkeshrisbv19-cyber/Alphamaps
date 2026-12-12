@@ -6,7 +6,7 @@
 export type ThemeId = 'noir' | 'normal' | 'dark' | 'lignoir' | 'satellite';
 export type Units = 'km' | 'mi';
 export type TravelMode = 'car' | 'bike' | 'walk';
-export type PanelKind = 'place' | 'directions' | 'distance' | null;
+export type PanelKind = 'place' | 'directions' | 'distance' | 'destination' | null;
 export type ToastTone = 'info' | 'error' | 'success';
 
 export interface LatLng {
@@ -50,6 +50,12 @@ export interface PlaceInfo extends LatLng {
   name: string;
   subtitle?: string;
   loading?: boolean;
+}
+
+/** One picked endpoint in Destination mode: A (start) or B (destination). */
+export interface DestinationPoint extends LatLng {
+  name: string;
+  subtitle?: string;
 }
 
 export type StepIcon =

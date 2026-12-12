@@ -338,6 +338,51 @@ function dedupe(routes: RouteOption[]): RouteOption[] {
   return out;
 }
 
+/** A point offset perpendicular from a route at `fraction` along it. */
+function offsetRoutePoint(coords: [number, number][], fraction: number, offsetKm: number, side: 1 | -1): LatLng {
+  const idx = Math.min(coords.length - 2, Math.max(1, Math.floor(coords.length * fraction)));
+  const [lng, lat] = coords[idx];
+  const [lng0, lat0] = coords[Math.max(0, idx - 5)];
+  const [lng1, lat1] = coords[Math.min(coords.length - 1, idx + 5)];
+  const cosLat = Math.cos((lat * Math.PI) / 180);
+  // Heading in local km space, then rotate 90° for the perpendicular.
+  const dx = (lng1 - lng0) * cosLat;
+  const dy = lat1 - lat0;
+  const len = Math.hypot(dx, dy) || 1;
+  const px = (-dy / len) * side * offsetKm;
+  const py = (dx / len) * side * offsetKm;
+  return {
+    lat: Math.max(-85, Math.min(85, lat + py / 111.32)),
+    lng: lng + px / (111.32 * Math.max(0.2, cosLat)),
+  };
+}
+
+/**
+ * A second, distinct car route via an offset mid-waypoint (see fetchRoutes).
+ * Returns null when neither offset side yields a route at least 1% longer
+ * than the base route. Aborts are rethrown so callers can cancel cleanly.
+ */
+async function viaOffsetRoute(
+  from: LatLng,
+  to: LatLng,
+  baseRoute: RouteOption,
+  signal?: AbortSignal,
+): Promise<RouteOption | null> {
+  const offsetKm = Math.min(60, Math.max(12, (baseRoute.distance / 1000) * 0.04));
+  for (const side of [1, -1] as const) {
+    const via = offsetRoutePoint(baseRoute.coords, 0.45, offsetKm, side);
+    try {
+      const [route] = await osrmRequest(ROUTING.car, [from, via, to], { alternatives: false, steps: true }, signal);
+      const option = fromOsrm(route, side === 1 ? 90 : 91);
+      if (Math.abs(option.distance - baseRoute.distance) > baseRoute.distance * 0.01) return option;
+    } catch (err) {
+      if (isAbortError(err)) throw err;
+      // One side unroutable/off-map — try the other side.
+    }
+  }
+  return null;
+}
+
 /** Route options between two points for the given travel mode. */
 export async function fetchRoutes(
   from: LatLng,
@@ -382,6 +427,16 @@ export async function fetchRoutes(
     const base = ROUTING[mode];
     const alternatives = await osrmRequest(base, [from, to], { alternatives: true, steps: true }, signal);
     routes = alternatives.map((r, i) => fromOsrm(r, i));
+    // Long routes (e.g. Delhi → Mumbai) often come back with a single
+    // alternative. The user should always see a second road option, so for
+    // car routes with only one result, request a second route through a
+    // mid-waypoint offset perpendicular to the first route (~4% of its
+    // length, clamped 12–60 km, both sides tried). OSRM snaps the offset
+    // point to the nearest road, yielding a genuinely different drive.
+    if (mode === 'car' && routes.length === 1) {
+      const extra = await viaOffsetRoute(from, to, routes[0], signal);
+      if (extra) routes.push(extra);
+    }
   }
 
   return annotateRoutes(dedupe(routes));
