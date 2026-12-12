@@ -257,16 +257,22 @@ export class MapController {
     // LIGNOIR (GTA-style GPS): the destination route is a PINK line with a
     // white edge — the route you follow to the destination you set —
     // alternatives are mid-grey. Other themes keep the yellow route.
-    const alt = this.theme === 'lignoir'
-      ? { fill: '#8b979c', outline: '#ffffff' }
+    const alt = this.theme === 'satellite'
+      ? { fill: '#d7dee2', outline: '#263238' }
+      : this.theme === 'lignoir'
+        ? { fill: '#8b979c', outline: '#ffffff' }
       : this.theme === 'normal'
         ? { fill: '#9e9e9e', outline: '#3d3d3d' }
         : { fill: this.theme === 'noir' ? '#7a7a7a' : '#a6a6a6', outline: '#000000' };
     addLayer({ id: 'route-alt-casing', type: 'line', source: 'route-alt', layout: ROUND, paint: { 'line-color': alt.outline, 'line-width': ALT_CASING, 'line-opacity': 0.9 } });
     addLayer({ id: 'route-alt-line', type: 'line', source: 'route-alt', layout: ROUND, paint: { 'line-color': alt.fill, 'line-width': ALT_WIDTH, 'line-opacity': 1 } });
     addSource('route-sel');
-    const sel = this.theme === 'lignoir'
-      ? { fill: '#ff2e88', outline: '#ffffff', outlineOpacity: 0.95 }
+    // Satellite: the destination route is BLUE (like Google Maps satellite
+    // directions). LIGNOIR: pink. Other themes: yellow.
+    const sel = this.theme === 'satellite'
+      ? { fill: '#1a73e8', outline: '#ffffff', outlineOpacity: 0.95 }
+      : this.theme === 'lignoir'
+        ? { fill: '#ff2e88', outline: '#ffffff', outlineOpacity: 0.95 }
       : { fill: '#ffd400', outline: '#000000', outlineOpacity: 0.6 };
     addLayer({ id: 'route-sel-casing', type: 'line', source: 'route-sel', layout: ROUND, paint: { 'line-color': sel.outline, 'line-width': SELECTED_CASING, 'line-opacity': sel.outlineOpacity } });
     addLayer({ id: 'route-sel-line', type: 'line', source: 'route-sel', layout: ROUND, paint: { 'line-color': sel.fill, 'line-width': SELECTED_WIDTH } });

@@ -20,6 +20,8 @@ export function Attribution() {
       <a href="https://maplibre.org/" target="_blank" rel="noreferrer" className="hidden sm:inline">
         MapLibre
       </a>
+      <span aria-hidden="true" className="hidden sm:inline">·</span>
+      <span className="hidden sm:inline">Imagery © Esri, Maxar</span>
     </footer>
   );
 }

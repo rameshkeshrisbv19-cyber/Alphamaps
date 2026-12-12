@@ -58,6 +58,20 @@
   --ui-accent-fg: #ffffff;
 }
 
+/* Satellite — dark photo-view chrome with Google-blue accent (routes are blue) */
+:root[data-theme="satellite"] {
+  color-scheme: dark;
+  --ui-surface: rgba(8, 10, 12, 0.9);
+  --ui-fg: #eef2f4;
+  --ui-muted: #9fb0b5;
+  --ui-border: #2c3438;
+  --ui-btn: #14181a;
+  --ui-btn-hover: #1f2629;
+  --ui-input: #0b0e10;
+  --ui-accent: #1a73e8;
+  --ui-accent-fg: #ffffff;
+}
+
 /* ================================ base ================================ */
 html,
 body,
@@ -322,6 +336,17 @@ select option {
   box-shadow:
     0 0 0 2px #ffffff inset,
     0 6px 18px rgba(18, 131, 168, 0.45);
+}
+
+/* Satellite toggle: Google blue when the satellite imagery mode is active */
+.fab-satellite.is-on,
+.fab-satellite.is-on:hover {
+  background: #1a73e8;
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow:
+    0 0 0 2px #ffffff inset,
+    0 6px 18px rgba(26, 115, 232, 0.45);
 }
 
 .fab-zoom {
@@ -689,6 +714,15 @@ select option {
 }
 
 :root[data-theme="lignoir"] .pin-end > span {
+  color: #ffffff;
+}
+
+/* Satellite: blue destination pin matching the blue route */
+:root[data-theme="satellite"] .pin-end {
+  background: #1a73e8;
+}
+
+:root[data-theme="satellite"] .pin-end > span {
   color: #ffffff;
 }
 

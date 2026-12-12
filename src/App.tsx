@@ -79,7 +79,7 @@ const normalizeTheme = (value: string): ThemeId => {
   ) {
     return 'lignoir';
   }
-  return value === 'normal' || value === 'dark' || value === 'noir' ? value : 'noir';
+  return value === 'normal' || value === 'dark' || value === 'noir' || value === 'satellite' ? value : 'noir';
 };
 
 const newId = (): string =>
@@ -295,6 +295,14 @@ export default function App() {
     }
   };
 
+  /** Start point chosen by searching a place name (e.g. "Sarojini Nagar, Delhi"). */
+  const searchStart = (place: PlaceResult) => {
+    setPicking(false);
+    setQuery((q) =>
+      q ? { ...q, start: { lat: place.lat, lng: place.lng, label: place.name }, wantsLocation: false } : q,
+    );
+  };
+
   const useLocationForA = () => {
     const fix = geo.fix;
     if (fix) {
@@ -385,6 +393,17 @@ export default function App() {
         'LIGNOIR on. Tap a place, then Directions to route there. Zoom in + 3D button for extruded buildings.',
         'success',
       );
+    }
+  };
+
+  /** Satellite button: switch to real satellite imagery, or back to Noir. */
+  const toggleSatellite = () => {
+    if (theme === 'satellite') {
+      setTheme('noir');
+      showToast('Satellite off — back to Noir.');
+    } else {
+      setTheme('satellite');
+      showToast('Satellite on — real imagery with map names. Directions routes show in blue.', 'success');
     }
   };
 
@@ -592,11 +611,13 @@ export default function App() {
         measuring={measuring}
         tilted={tilted}
         lignoir={theme === 'lignoir'}
+        satellite={theme === 'satellite'}
         sheetOpen={panel !== null}
         onLocate={locateMe}
         onToggleMeasure={toggleMeasure}
         onToggleTilt={toggleTilt}
         onToggleLignoir={toggleLignoir}
+        onToggleSatellite={toggleSatellite}
         onZoomIn={() => mapRef.current?.zoomBy(1)}
         onZoomOut={() => mapRef.current?.zoomBy(-1)}
       />
@@ -629,10 +650,12 @@ export default function App() {
             geoStatus={geo.status}
             geoMessage={geo.message}
             fix={geo.fix}
+            lang={lang}
             onMode={(mode: TravelMode) => setQuery((q) => (q ? { ...q, mode } : q))}
             onSelect={selectRoute}
             onStep={focusStep}
             onUseLocation={useLocationForStart}
+            onSearchStart={searchStart}
             onPickStart={() => {
               setPicking(true);
               showToast('Tap the map to choose your starting point');

@@ -1,8 +1,8 @@
 /**
  * Settings chips: the map-theme button (cycles Noir → Light → Dark →
- * LIGNOIR), the label-language dropdown, and an "Offline" badge.
+ * LIGNOIR → Satellite), the label-language dropdown, and an "Offline" badge.
  */
-import { ChevronDown, Eclipse, Moon, Sparkles, Sun, WifiOff, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Eclipse, Moon, Satellite, Sparkles, Sun, WifiOff, type LucideIcon } from 'lucide-react';
 import { LANGUAGES } from '../lib/languages';
 import type { ThemeId } from '../types';
 
@@ -10,7 +10,8 @@ const THEME_META: Record<ThemeId, { label: string; Icon: LucideIcon; next: Theme
   noir: { label: 'Noir', Icon: Eclipse, next: 'normal' },
   normal: { label: 'Light', Icon: Sun, next: 'dark' },
   dark: { label: 'Dark', Icon: Moon, next: 'lignoir' },
-  lignoir: { label: 'LIGNOIR', Icon: Sparkles, next: 'noir' },
+  lignoir: { label: 'LIGNOIR', Icon: Sparkles, next: 'satellite' },
+  satellite: { label: 'Satellite', Icon: Satellite, next: 'noir' },
 };
 
 interface SettingsBarProps {

@@ -3,7 +3,7 @@
  * Kept free of MapLibre/React imports so every layer can depend on it.
  */
 
-export type ThemeId = 'noir' | 'normal' | 'dark' | 'lignoir';
+export type ThemeId = 'noir' | 'normal' | 'dark' | 'lignoir' | 'satellite';
 export type Units = 'km' | 'mi';
 export type TravelMode = 'car' | 'bike' | 'walk';
 export type PanelKind = 'place' | 'directions' | 'distance' | null;

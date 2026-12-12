@@ -28,7 +28,10 @@ import {
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
+import { useState } from 'react';
 import { formatDistance, formatDuration, formatSpeed } from '../lib/geo';
+import { SearchBox } from './SearchBox';
+import type { PlaceResult } from '../lib/geocode';
 import type { GeoFix, GeoStatus, RouteQuery, RouteResult, RouteStep, StepIcon, TravelMode, Units } from '../types';
 
 export const MODES: { id: TravelMode; label: string; Icon: LucideIcon }[] = [
@@ -65,7 +68,9 @@ interface DirectionsPanelProps {
   onMode: (mode: TravelMode) => void;
   onSelect: (index: number) => void;
   onStep: (step: RouteStep) => void;
+  lang: string;
   onUseLocation: () => void;
+  onSearchStart: (place: PlaceResult) => void;
   onPickStart: () => void;
   onCancelPick: () => void;
   onRetry: () => void;
@@ -73,6 +78,7 @@ interface DirectionsPanelProps {
 
 export function DirectionsPanel(props: DirectionsPanelProps) {
   const { query, result, units, picking } = props;
+  const [searchingStart, setSearchingStart] = useState(false);
   const selected = result.routes[result.selected];
   const modeLabel = MODES.find((m) => m.id === query.mode)?.label.toLowerCase() ?? 'travel';
 
@@ -82,15 +88,39 @@ export function DirectionsPanel(props: DirectionsPanelProps) {
       <section className="ui-card p-3.5">
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] ui-muted">From</p>
         {query.start ? (
-          <div className="mt-1 flex items-center justify-between gap-3">
-            <p className="min-w-0 truncate font-medium">{query.start.label}</p>
-            <button
-              type="button"
-              onClick={props.onPickStart}
-              className="shrink-0 text-sm font-semibold underline underline-offset-4"
-            >
-              Change
-            </button>
+          <div className="mt-1">
+            <div className="flex items-center justify-between gap-3">
+              <p className="min-w-0 truncate font-medium">{query.start.label}</p>
+              <div className="flex shrink-0 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSearchingStart((v) => !v)}
+                  aria-expanded={searchingStart}
+                  className="text-sm font-semibold underline underline-offset-4"
+                >
+                  Search
+                </button>
+                <button
+                  type="button"
+                  onClick={props.onPickStart}
+                  className="text-sm font-semibold underline underline-offset-4"
+                >
+                  Change
+                </button>
+              </div>
+            </div>
+            {searchingStart && (
+              <div className="mt-2.5">
+                <SearchBox
+                  lang={props.lang}
+                  near={props.fix}
+                  onSelect={(place) => {
+                    props.onSearchStart(place);
+                    setSearchingStart(false);
+                  }}
+                />
+              </div>
+            )}
           </div>
         ) : (
           <div className="mt-2 space-y-2.5">
@@ -116,6 +146,8 @@ export function DirectionsPanel(props: DirectionsPanelProps) {
                 Pick on map
               </button>
             </div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] ui-muted">Or search a starting place</p>
+            <SearchBox lang={props.lang} near={props.fix} onSelect={(place) => props.onSearchStart(place)} />
           </div>
         )}
         {picking && (

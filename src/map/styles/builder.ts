@@ -14,7 +14,7 @@
  *  - Label language switching via name:xx with fallback to name / name:latin
  */
 import type { StyleSpecification } from 'maplibre-gl';
-import { ATTRIBUTION, TILE_ENDPOINTS } from '../../config';
+import { ATTRIBUTION, SATELLITE_ATTRIBUTION, SATELLITE_TILES, TILE_ENDPOINTS } from '../../config';
 import { labelField } from '../../lib/languages';
 import type { ThemeId } from '../../types';
 
@@ -67,6 +67,8 @@ export interface Palette {
   building3dMinZoom?: number;
   /** Multiplier on OSM render_height for extrusions (default 1). */
   buildingHeightScale?: number;
+  /** Satellite mode: real imagery raster under the labels, no vector fills. */
+  satellite?: boolean;
   /** Atmosphere/sky settings used by the globe. */
   sky: Record<string, string | number>;
 }
@@ -164,6 +166,7 @@ function labelLayer(lang: string, o: LabelOpts): Json {
 export function buildLayers(p: Palette, lang: string): Json[] {
   const src = { source: SOURCE };
   const L: Json[] = [];
+  const satellite = !!p.satellite;
 
   /* ---------- ground ----------
      A base fill per layer, then (when the palette defines areaClassColors,
@@ -193,21 +196,28 @@ export function buildLayers(p: Palette, lang: string): Json[] {
   };
 
   L.push({ id: 'background', type: 'background', paint: { 'background-color': p.background } });
-  classFill('landcover', 'landcover', p.landcover, 0, p.areaClassColors?.landcover);
-  classFill('landuse', 'landuse', p.landuse, 5, p.areaClassColors?.landuse);
-  classFill('park', 'park', p.park, 3, p.areaClassColors?.park);
-  classFill('water', 'water', p.water, 0, p.areaClassColors?.water);
-  L.push({
-    id: 'waterway',
-    type: 'line',
-    ...src,
-    'source-layer': 'waterway',
-    minzoom: 8,
-    paint: { 'line-color': p.waterway, 'line-width': ze(8, 0.4, 14, 2, 18, 6) },
-  });
+  if (satellite) {
+    // Real satellite/aerial imagery as the ground; OSM labels, borders and
+    // route refs are drawn over it below (Google Maps "Satellite" style).
+    L.push({ id: 'satellite-imagery', type: 'raster', source: 'satellite', paint: { 'raster-opacity': 1 } });
+  } else {
+    classFill('landcover', 'landcover', p.landcover, 0, p.areaClassColors?.landcover);
+    classFill('landuse', 'landuse', p.landuse, 5, p.areaClassColors?.landuse);
+    classFill('park', 'park', p.park, 3, p.areaClassColors?.park);
+    classFill('water', 'water', p.water, 0, p.areaClassColors?.water);
+    L.push({
+      id: 'waterway',
+      type: 'line',
+      ...src,
+      'source-layer': 'waterway',
+      minzoom: 8,
+      paint: { 'line-color': p.waterway, 'line-width': ze(8, 0.4, 14, 2, 18, 6) },
+    });
+  }
 
   /* ---------- flat buildings (z13 up to the 3D takeover zoom) ---------- */
   const building3dMin = p.building3dMinZoom ?? 14.5;
+  if (!satellite) {
   L.push({
     id: 'building',
     type: 'fill',
@@ -234,8 +244,11 @@ export function buildLayers(p: Palette, lang: string): Json[] {
       'line-opacity': zl(13, 0.5, 13.4, 0.95),
     },
   });
+  }
 
-  /* ---------- rail, paths and roads ---------- */
+  /* ---------- rail, paths and roads (vector themes only; satellite
+     imagery already shows the real roads) ---------- */
+  if (!satellite) {
   L.push({
     id: 'rail',
     type: 'line',
@@ -284,6 +297,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
   road('road-major-hw', MAJOR_HW, p.roadHighway ?? p.roadMajor, [5, 0.8, 8, 1.4, 10, 2.4, 12, 3.6, 14, 6.5, 16, 12, 18, 24]);
   road('road-major', MAJOR, p.roadMajor, [7, 0.5, 9, 1, 11, 1.8, 13, 3.4, 15, 7, 17, 14]);
   road('road-minor', MINOR, p.roadMinor, [11, 0.4, 13, 1.2, 15, 3.2, 17, 8]);
+  }
 
   /* ---------- 3D buildings (extruded from OSM render_height) ----------
      Height-based shading gives taller buildings a lighter, "lit" face while
@@ -292,6 +306,8 @@ export function buildLayers(p: Palette, lang: string): Json[] {
   const heightScale = p.buildingHeightScale ?? 1;
   const scaledHeight = ['*', ['coalesce', ['get', 'render_height'], 9], heightScale];
   const scaledBase = ['*', ['coalesce', ['get', 'render_min_height'], 0], heightScale];
+  // Satellite keeps the pure photo view (no tinted extrusions over rooftops).
+  if (!satellite) {
   L.push({
     id: 'building-3d',
     type: 'fill-extrusion',
@@ -319,6 +335,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
       'fill-extrusion-vertical-gradient': true,
     },
   });
+  }
 
   /* ---------- borders ----------
      Country outlines get a dark casing plus a clearly visible grey line so
@@ -370,7 +387,7 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     },
   });
 
-  if (p.poi) {
+  if (p.poi && !satellite) {
     L.push({
       id: 'poi-dot',
       type: 'circle',
@@ -492,8 +509,8 @@ export function buildLayers(p: Palette, lang: string): Json[] {
       id: 'label-village',
       sourceLayer: 'place',
       filter: inList('class', ['village', 'hamlet']),
-      minzoom: 9,
-      size: zl(9, 9, 12, 12),
+      minzoom: 8,
+      size: zl(8, 9, 12, 12),
       sortKey: ['get', 'rank'],
       color: p.labelMinor,
       halo: p.labelHalo,
@@ -504,8 +521,8 @@ export function buildLayers(p: Palette, lang: string): Json[] {
       id: 'label-suburb',
       sourceLayer: 'place',
       filter: inList('class', ['suburb', 'neighbourhood', 'quarter', 'island', 'islet']),
-      minzoom: 12,
-      size: zl(12, 9, 15, 11.5),
+      minzoom: 10.5,
+      size: zl(10.5, 9, 15, 11.5),
       sortKey: ['get', 'rank'],
       color: p.labelMinor,
       halo: p.labelHalo,
@@ -541,9 +558,9 @@ export function buildLayers(p: Palette, lang: string): Json[] {
       id: 'label-road-major',
       sourceLayer: 'transportation_name',
       filter: inList('class', [...MAJOR_HW, ...MAJOR]),
-      minzoom: 11,
+      minzoom: 10,
       placement: 'line',
-      size: zl(11, 9.5, 14, 11.5, 17, 13),
+      size: zl(10, 9.5, 14, 11.5, 17, 13),
       symbolSpacing: 480,
       color: p.roadLabel,
       halo: p.labelHalo,
@@ -555,10 +572,10 @@ export function buildLayers(p: Palette, lang: string): Json[] {
       id: 'label-road-minor',
       sourceLayer: 'transportation_name',
       filter: inList('class', [...MINOR, ...PATHS]),
-      minzoom: 14.5,
+      minzoom: 13.5,
       placement: 'line',
-      size: zl(14.5, 9, 17, 11),
-      symbolSpacing: 340,
+      size: zl(13.5, 9, 17, 11),
+      symbolSpacing: 260,
       color: p.roadLabel,
       halo: p.labelHalo,
       haloWidth: 1.2,
@@ -606,14 +623,41 @@ export function buildLayers(p: Palette, lang: string): Json[] {
     LBL({
       id: 'label-poi',
       sourceLayer: 'poi',
-      minzoom: 16,
-      size: zl(16, 10, 18, 12),
+      minzoom: 15,
+      size: zl(15, 10, 18, 12),
       anchor: p.poi ? 'top' : 'center',
       offset: p.poi ? [0, 0.9] : undefined,
       color: p.labelMinor,
       halo: p.labelHalo,
     }),
   );
+
+  /* House numbers at street level — the smallest labels on the map, drawn
+     in every theme (most visible in Satellite mode, like Google Maps). */
+  L.push({
+    id: 'label-house-number',
+    type: 'symbol',
+    source: SOURCE,
+    'source-layer': 'housenumber',
+    minzoom: 17,
+    filter: ['has', 'housenumber'],
+    layout: {
+      'text-field': ['get', 'housenumber'],
+      'text-font': [REGULAR],
+      'text-size': zl(17, 8.5, 19, 10),
+      'text-max-width': 4,
+      'text-padding': 2,
+      'text-allow-overlap': false,
+      'text-anchor': 'center',
+      'text-keep-upright': true,
+    },
+    paint: {
+      'text-color': p.labelMinor,
+      'text-halo-color': p.labelHalo,
+      'text-halo-width': 1.1 * (p.labelHaloScale ?? 1),
+      'text-halo-blur': 0.3,
+    },
+  });
 
   return L;
 }
@@ -629,6 +673,17 @@ export function buildStyle(p: Palette, lang: string): StyleSpecification {
     glyphs: TILE_ENDPOINTS.glyphs,
     sources: {
       [SOURCE]: { type: 'vector', url: TILE_ENDPOINTS.tileJson, attribution: ATTRIBUTION },
+      ...(p.satellite
+        ? {
+            satellite: {
+              type: 'raster',
+              tiles: [SATELLITE_TILES],
+              tileSize: 256,
+              maxzoom: 18,
+              attribution: SATELLITE_ATTRIBUTION,
+            },
+          }
+        : {}),
     },
     layers: buildLayers(p, lang),
   };

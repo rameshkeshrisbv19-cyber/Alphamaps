@@ -39,6 +39,16 @@ const MAPTILER = {
 export const TILE_ENDPOINTS = MAPTILER_KEY ? MAPTILER : OPENFREEMAP;
 
 /**
+ * Satellite imagery for the Satellite mode: Esri World Imagery tiles — a
+ * real satellite/aerial photograph layer (the same class of imagery Google
+ * Maps "Satellite" shows). Free for use with attribution; the visible
+ * footer credits Esri/Maxar. OpenStreetMap labels are drawn on top.
+ */
+export const SATELLITE_TILES =
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+export const SATELLITE_ATTRIBUTION = 'Imagery &copy; Esri, Maxar, Earthstar Geographics';
+
+/**
  * Routing back-ends (all OSRM-compatible, all CORS-enabled).
  * The OSRM demo server only serves the car profile, so bike and walk use the
  * FOSSGIS OSRM instances. ORS (with a key) replaces these when configured.

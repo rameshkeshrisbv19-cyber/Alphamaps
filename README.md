@@ -6,13 +6,14 @@ A responsive, installable, offline-capable map built with **React + Vite + TypeS
 
 - **Fast start.** A branded, animated boot screen using the supplied Alpha Maps artwork disappears on the first complete frame (not when every tile has finished). The map is tuned for mobile: capped device-pixel ratio, no tile cross-fade, no expired-tile refresh, parallel tile workers on multi-core devices, a bounded tile cache and a stale-while-revalidate service worker.
 - **Globe on start.** The whole Earth is shown, sized to the screen, with country, continent, ocean and sea names. Zoom in for cities, streets, points of interest and buildings.
-- **Four themes**, switched with the theme button (or the **LIGNOIR** floating button) and remembered between visits:
+- **Five themes**, switched with the theme button (or the **LIGNOIR** / **Satellite** floating buttons) and remembered between visits:
   - **Noir:** black land, `#05070a` water, light-grey roads (`#b5b5b5` major, `#8a8a8a` minor), dark-grey buildings (`#2a2a2a`) with a faint light outline, silver labels, no coloured land use and no POI icons. Public route numbers are warm amber.
   - **Light:** a bright street map with cream land, blue water, white roads and dark labels.
   - **Dark:** a low-glare charcoal map.
   - **LIGNOIR:** a GTA 6-style map modelled on the Leonida / Key Lento reference maps, built only from OpenStreetMap data — no game artwork or tiles. Only mapped vegetation is green (forest/wood, grass/meadow, parks, teal wetlands, olive scrub); desert, beaches and farmland are pale yellow; city, village and town ground is grey — unmapped land falls back to a light-grey background and unclassified landcover is grey too (never ocean blue and never blanket green: only the water layer is teal), so every settlement sits on grey whether or not it has a mapped residential polygon, exactly like Key Lento in the reference. The ocean is saturated teal-blue with lighter turquoise lakes, roads are white with pale-yellow highways and a thin grey casing, country borders are white lines, labels are dark ink with a fat white halo, route numbers are dark ink. Buildings are **blue-grey and 3D from zoom 13.3** with OSM heights exaggerated ×1.5 — zoom into any city or village (buildings appear from zoom 13) and tap the 3D button to tilt (the LIGNOIR button auto-tilts when you are already at street zoom). The destination route you follow is a **pink line** with a white edge (alternatives are grey), the placed and destination pins are pink and the start pin is white. To use it: tap **LIGNOIR**, tap any place on the map to drop the pin, then tap **Directions** — the route is calculated from your current location (or a start you pick with "Pick on map") to that pin.
+  - **Satellite:** real satellite/aerial imagery (Esri World Imagery; attribution in the footer) with OpenStreetMap names drawn over the photo — place, colony/neighbourhood, street and route-number labels, plus house numbers at street zoom — like Google Maps "Satellite". Directions work exactly as in the other themes (start from your current location, a point picked on the map, or a place searched by name in the Directions panel; destination from a tap or search), but the route you follow is drawn in **blue** with a white edge and the destination pin is blue.
 - **Exact names, not approximations.**
-  - Place and street labels use the OSM `name:xx` tag for the selected language and fall back to the local `name`, `name:latin` and `name:en` — so a place keeps its real local name instead of disappearing.
+  - Place and street labels use the OSM `name:xx` tag for the selected language and fall back to the local `name`, `name:latin` and `name:en` — so a place keeps its real local name instead of disappearing. Neighbourhood/colony labels appear from zoom 10.5, minor street names from 13.5 and house numbers from 17, in every theme.
   - Roads are drawn from `transportation_name` with the exact OSM road name.
   - Motorways, trunks and primary routes also show the **public route number** from the OSM `ref` tag (I‑5, US 101, M1, A14 …), in a distinct shield-like colour.
   - Tapping a road shows its exact name and, when signposted, the route number; turn-by-turn steps show both too.
@@ -44,7 +45,7 @@ npm run build     # production build -> dist/index.html (one self-contained file
 npm run preview   # serves the production build with the service worker active
 ```
 
-Deep links are supported: `?lat=40.758&lng=-73.9855&z=16&theme=dark&lang=hi` opens that view directly. `theme` accepts `noir`, `normal` (Light), `dark` or `lignoir` (LIGNOIR; `lightednor`, `light-nor-noir`, `lightnor` and the legacy `lightnull` also work).
+Deep links are supported: `?lat=40.758&lng=-73.9855&z=16&theme=dark&lang=hi` opens that view directly. `theme` accepts `noir`, `normal` (Light), `dark`, `lignoir` (LIGNOIR; `lightednor`, `light-nor-noir`, `lightnor` and the legacy `lightnull` also work) or `satellite`.
 
 ## Configuration
 
@@ -178,6 +179,7 @@ src/
       normal.ts             Light palette and style
       dark.ts               Dark palette and style
       lignoir.ts         LIGNOIR (GTA-style) palette and style
+      satellite.ts       Satellite imagery palette and style
       index.ts              theme registry
   lib/
     routing.ts              OSRM and ORS routes, turn texts, route notes, road distances

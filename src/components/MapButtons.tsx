@@ -4,7 +4,7 @@
  * 48 px. On phones the stack rises above the bottom sheet while a panel
  * is open (CSS class .is-raised).
  */
-import { Box, LoaderCircle, LocateFixed, Minus, Plus, Ruler, Sparkles } from 'lucide-react';
+import { Box, LoaderCircle, LocateFixed, Minus, Plus, Ruler, Satellite, Sparkles } from 'lucide-react';
 import type { GeoStatus } from '../types';
 
 interface MapButtonsProps {
@@ -13,11 +13,13 @@ interface MapButtonsProps {
   measuring: boolean;
   tilted: boolean;
   lignoir: boolean;
+  satellite: boolean;
   sheetOpen: boolean;
   onLocate: () => void;
   onToggleMeasure: () => void;
   onToggleTilt: () => void;
   onToggleLignoir: () => void;
+  onToggleSatellite: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
 }
@@ -69,6 +71,17 @@ export function MapButtons(p: MapButtonsProps) {
         className={`fab fab-lignoir ui-btn ${p.lignoir ? 'is-on' : ''}`}
       >
         <Sparkles className="h-5 w-5" />
+      </button>
+
+      <button
+        type="button"
+        onClick={p.onToggleSatellite}
+        aria-pressed={p.satellite}
+        aria-label="Satellite — real satellite imagery"
+        title="Satellite (real satellite imagery)"
+        className={`fab fab-satellite ui-btn ${p.satellite ? 'is-on' : ''}`}
+      >
+        <Satellite className="h-5 w-5" />
       </button>
 
       <div className="fab-zoom ui-surface">
